@@ -1,0 +1,404 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile with IELTS target goals and skill baselines",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "phone": { "type": "string" },
+        "username": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "emailVerified": { "type": "boolean" },
+        "targetBand": { "type": "number" },
+        "testDate": { "type": "string" },
+        "listeningBand": { "type": "number" },
+        "readingBand": { "type": "number" },
+        "writingBand": { "type": "number" },
+        "speakingBand": { "type": "number" },
+        "isOnboardingCompleted": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": ["userId", "phone", "targetBand", "testDate", "listeningBand", "readingBand", "writingBand", "speakingBand", "isOnboardingCompleted", "updatedAt"]
+    },
+    "ReadingTest": {
+      "title": "ReadingTest",
+      "description": "Academic reading test passage and questions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "difficultyLevel": { "type": "string" },
+        "targetBand": { "type": "number" },
+        "timeLimitMinutes": { "type": "integer" },
+        "passageText": { "type": "string" }
+      },
+      "required": ["id", "title", "passageText"]
+    },
+    "ListeningTest": {
+      "title": "ListeningTest",
+      "description": "Audio listening practice test",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "audioUrl": { "type": "string" },
+        "audioDurationSeconds": { "type": "integer" },
+        "transferTimeSeconds": { "type": "integer" }
+      },
+      "required": ["id", "title", "audioUrl"]
+    },
+    "WritingTask": {
+      "title": "WritingTask",
+      "description": "Task 1 or Task 2 prompt with diagram or essay topic",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "taskType": { "type": "string" },
+        "title": { "type": "string" },
+        "prompt": { "type": "string" },
+        "targetWordCount": { "type": "integer" }
+      },
+      "required": ["id", "taskType", "prompt"]
+    },
+    "SpeakingTask": {
+      "title": "SpeakingTask",
+      "description": "Speaking practice task with prompts and cue cards",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "partNumber": { "type": "integer" },
+        "title": { "type": "string" },
+        "topic": { "type": "string" }
+      },
+      "required": ["id", "partNumber", "title"]
+    },
+    "VideoLesson": {
+      "title": "VideoLesson",
+      "description": "Curated IELTS strategy video lesson",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "skillCategory": { "type": "string" },
+        "topic": { "type": "string" },
+        "description": { "type": "string" },
+        "duration": { "type": "string" },
+        "thumbnailUrl": { "type": "string" },
+        "videoUrl": { "type": "string" }
+      },
+      "required": ["id", "title", "videoUrl"]
+    },
+    "LessonProgress": {
+      "title": "LessonProgress",
+      "description": "Per-user playback progress for a video lesson",
+      "type": "object",
+      "properties": {
+        "lessonId": { "type": "string" },
+        "lastPositionMs": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "lastUpdatedTimestamp": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": ["lessonId", "lastPositionMs", "durationMs", "completed", "lastUpdatedTimestamp", "updatedAt"]
+    },
+    "MockExam": {
+      "title": "MockExam",
+      "description": "Full 4-skill mock examination",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "examType": { "type": "string" },
+        "totalDurationMinutes": { "type": "integer" }
+      },
+      "required": ["id", "title", "examType"]
+    },
+    "MockExamAttempt": {
+      "title": "MockExamAttempt",
+      "description": "User full sitting mock examination progress and result",
+      "type": "object",
+      "properties": {
+        "attemptId": { "type": "string" },
+        "mockExamId": { "type": "string" },
+        "userId": { "type": "string" },
+        "examTitle": { "type": "string" },
+        "examType": { "type": "string" },
+        "startTimeMillis": { "type": "integer" },
+        "endTimeMillis": { "type": "integer" },
+        "status": { "type": "string", "enum": ["IN_PROGRESS", "COMPLETED"] },
+        "currentSection": { "type": "string" },
+        "listeningBand": { "type": "number" },
+        "readingBand": { "type": "number" },
+        "writingBand": { "type": "number" },
+        "speakingBand": { "type": "number" },
+        "overallBand": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": ["attemptId", "mockExamId", "userId", "examTitle", "examType", "startTimeMillis", "status", "currentSection", "updatedAt"]
+    },
+    "PartnerCenter": {
+      "title": "PartnerCenter",
+      "description": "In-person IELTS practice and coaching center",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "address": { "type": "string" },
+        "city": { "type": "string" },
+        "rating": { "type": "number" }
+      },
+      "required": ["id", "name", "city"]
+    },
+    "ObjectiveAttempt": {
+      "title": "ObjectiveAttempt",
+      "description": "User reading or listening practice attempt",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "testId": { "type": "string" },
+        "testTitle": { "type": "string" },
+        "userId": { "type": "string" },
+        "score": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "bandScore": { "type": "number" },
+        "timeTakenSeconds": { "type": "integer" },
+        "timestamp": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": ["id", "testId", "testTitle", "userId", "score", "totalQuestions", "bandScore", "timeTakenSeconds", "timestamp", "createdAt"]
+    },
+    "WritingAttempt": {
+      "title": "WritingAttempt",
+      "description": "User writing task evaluation submission",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "taskId": { "type": "string" },
+        "taskTitle": { "type": "string" },
+        "taskType": { "type": "string" },
+        "userId": { "type": "string" },
+        "inputMethod": { "type": "string" },
+        "answerText": { "type": "string" },
+        "photoUri": { "type": "string" },
+        "overallBand": { "type": "number" },
+        "generalFeedback": { "type": "string" },
+        "wordCount": { "type": "integer" },
+        "timeTakenSeconds": { "type": "integer" },
+        "timestamp": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": ["id", "taskId", "taskTitle", "taskType", "userId", "inputMethod", "answerText", "overallBand", "generalFeedback", "wordCount", "timeTakenSeconds", "timestamp", "createdAt"]
+    },
+    "SpeakingAttempt": {
+      "title": "SpeakingAttempt",
+      "description": "User speaking task evaluation submission",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "taskId": { "type": "string" },
+        "taskTitle": { "type": "string" },
+        "partNumber": { "type": "integer" },
+        "userId": { "type": "string" },
+        "audioFilePath": { "type": "string" },
+        "transcription": { "type": "string" },
+        "overallBand": { "type": "number" },
+        "generalFeedback": { "type": "string" },
+        "pronunciationAssessmentNote": { "type": "string" },
+        "timestamp": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": ["id", "taskId", "taskTitle", "partNumber", "userId", "transcription", "overallBand", "generalFeedback", "pronunciationAssessmentNote", "timestamp", "createdAt"]
+    },
+    "CenterBooking": {
+      "title": "CenterBooking",
+      "description": "User booking for a partner test center slot",
+      "type": "object",
+      "properties": {
+        "bookingId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userPhone": { "type": "string" },
+        "centerId": { "type": "string" },
+        "centerName": { "type": "string" },
+        "centerAddress": { "type": "string" },
+        "slotId": { "type": "string" },
+        "slotDate": { "type": "string" },
+        "slotTime": { "type": "string" },
+        "slotTitle": { "type": "string" },
+        "slotType": { "type": "string" },
+        "priceBdt": { "type": "number" },
+        "paymentStatus": { "type": "string" },
+        "paymentTranId": { "type": "string" },
+        "bookingStatus": { "type": "string" },
+        "createdAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": ["bookingId", "userId", "centerId", "slotId", "paymentStatus", "bookingStatus", "createdAtMillis", "createdAt"]
+    },
+    "UsernameClaim": {
+      "title": "UsernameClaim",
+      "description": "Global unique @username claim record mapped to owner UID",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string" },
+        "userId": { "type": "string" },
+        "claimedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["username", "userId", "claimedAt"]
+    },
+    "CloudUpload": {
+      "title": "CloudUpload",
+      "description": "Firebase Storage file upload metadata for Study Vault",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "category": { "type": "string" },
+        "downloadUrl": { "type": "string" },
+        "storagePath": { "type": "string" },
+        "createdAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "fileName", "mimeType", "sizeBytes", "category", "downloadUrl", "storagePath", "createdAtMillis", "createdAt"]
+    },
+    "DiscussionComment": {
+      "title": "DiscussionComment",
+      "description": "Real-time student discussion comment on a lesson or center",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "targetId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["LESSON", "CENTER", "RESOURCE"] },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorUsername": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "targetId", "targetType", "authorId", "authorName", "authorUsername", "text", "createdAtMillis", "createdAt"]
+    },
+    "ReactionVote": {
+      "title": "ReactionVote",
+      "description": "Live Like/Dislike reaction vote on a lesson",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "targetId": { "type": "string" },
+        "targetType": { "type": "string" },
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["LIKE", "DISLIKE"] },
+        "updatedAtMillis": { "type": "integer" }
+      },
+      "required": ["id", "targetId", "targetType", "userId", "type", "updatedAtMillis"]
+    },
+    "CenterRating": {
+      "title": "CenterRating",
+      "description": "Interactive 1-5 star rating and student review for a partner center",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "centerId": { "type": "string" },
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "stars": { "type": "integer" },
+        "reviewText": { "type": "string" },
+        "createdAtMillis": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "centerId", "userId", "authorName", "stars", "reviewText", "createdAtMillis", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile documents keyed by authenticated user UID"
+    },
+    "/usernames/{username}": {
+      "schema": "UsernameClaim",
+      "description": "Unique @username reservation directory"
+    },
+    "/readingTests/{testId}": {
+      "schema": "ReadingTest",
+      "description": "Curated reading tests available for practice"
+    },
+    "/listeningTests/{testId}": {
+      "schema": "ListeningTest",
+      "description": "Curated listening tests with audio tracks"
+    },
+    "/writingTasks/{taskId}": {
+      "schema": "WritingTask",
+      "description": "Writing prompts and visual task rubrics"
+    },
+    "/speakingTasks/{taskId}": {
+      "schema": "SpeakingTask",
+      "description": "Speaking practice parts and cue card topics"
+    },
+    "/videoLessons/{lessonId}": {
+      "schema": "VideoLesson",
+      "description": "Curated IELTS strategy video lessons"
+    },
+    "/mockExams/{examId}": {
+      "schema": "MockExam",
+      "description": "Full sitting mock exams"
+    },
+    "/partnerCenters/{centerId}": {
+      "schema": "PartnerCenter",
+      "description": "Coaching centers and venues"
+    },
+    "/partnerCenters/{centerId}/bookings/{bookingId}": {
+      "schema": "CenterBooking",
+      "description": "Bookings mirrored under partner centers for slot tracking"
+    },
+    "/users/{userId}/readingAttempts/{attemptId}": {
+      "schema": "ObjectiveAttempt",
+      "description": "Reading test attempts submitted by user"
+    },
+    "/users/{userId}/listeningAttempts/{attemptId}": {
+      "schema": "ObjectiveAttempt",
+      "description": "Listening test attempts submitted by user"
+    },
+    "/users/{userId}/writingAttempts/{attemptId}": {
+      "schema": "WritingAttempt",
+      "description": "Writing essay evaluations submitted by user"
+    },
+    "/users/{userId}/speakingAttempts/{attemptId}": {
+      "schema": "SpeakingAttempt",
+      "description": "Speaking attempts recorded by user"
+    },
+    "/users/{userId}/lessonProgress/{lessonId}": {
+      "schema": "LessonProgress",
+      "description": "Video lesson playback progress tracked per user"
+    },
+    "/users/{userId}/mockExamAttempts/{attemptId}": {
+      "schema": "MockExamAttempt",
+      "description": "Full mock exam attempts completed by user"
+    },
+    "/users/{userId}/centerBookings/{bookingId}": {
+      "schema": "CenterBooking",
+      "description": "In-person mock bookings reserved by user"
+    },
+    "/users/{userId}/uploads/{uploadId}": {
+      "schema": "CloudUpload",
+      "description": "User study files uploaded to Firebase Storage"
+    },
+    "/comments/{commentId}": {
+      "schema": "DiscussionComment",
+      "description": "Real-time community discussion comments"
+    },
+    "/reactions/{reactionId}": {
+      "schema": "ReactionVote",
+      "description": "Live Like/Dislike reaction votes"
+    },
+    "/centerRatings/{ratingId}": {
+      "schema": "CenterRating",
+      "description": "Interactive 1-5 star ratings and student reviews for partner centers"
+    }
+  }
+}

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IELTS Prep BD - Entity Relationship Diagram (ERD)</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      margin: 0;
+      padding: 24px;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    .header {
+      max-width: 1200px;
+      margin: 0 auto 24px auto;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #334155;
+    }
+    h1 {
+      color: #34d399;
+      margin: 0 0 8px 0;
+      font-size: 28px;
+    }
+    p {
+      color: #94a3b8;
+      margin: 0;
+      line-height: 1.5;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      background: #064e3b;
+      color: #6ee7b7;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 8px;
+    }
+    .diagram-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+      border: 1px solid #334155;
+      overflow-x: auto;
+    }
+    .mermaid {
+      display: flex;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>IELTS Prep BD - Entity Relationship Diagram (ERD)</h1>
+    <p>Complete relational data model, cardinalities, primary keys, and foreign keys across Core User, Practice Modules, Mock Testing, Partner Centers, and REST Resource Catalog.</p>
+    <div class="badge">Live Mermaid 10.x Scalable Vector Engine</div>
+  </div>
+
+  <div class="diagram-container">
+    <div class="mermaid">
+erDiagram
+    USER_PROFILE ||--o{ READING_ATTEMPT : "records"
+    USER_PROFILE ||--o{ LISTENING_ATTEMPT : "records"
+    USER_PROFILE ||--o{ WRITING_ATTEMPT : "submits"
+    USER_PROFILE ||--o{ SPEAKING_ATTEMPT : "records"
+    USER_PROFILE ||--o{ MOCK_EXAM_ATTEMPT : "sits"
+    USER_PROFILE ||--o{ CENTER_BOOKING : "books"
+    USER_PROFILE ||--o{ LESSON_PROGRESS : "tracks"
+
+    READING_TEST ||--|{ READING_QUESTION : "contains"
+    READING_TEST ||--o{ READING_ATTEMPT : "evaluated_against"
+
+    LISTENING_TEST ||--|{ LISTENING_QUESTION : "contains"
+    LISTENING_TEST ||--o{ LISTENING_ATTEMPT : "evaluated_against"
+
+    WRITING_TASK ||--o{ WRITING_ATTEMPT : "prompts"
+    WRITING_ATTEMPT ||--|{ WRITING_CRITERION_SCORE : "scored_by"
+
+    SPEAKING_TASK ||--o{ SPEAKING_ATTEMPT : "prompts"
+    SPEAKING_ATTEMPT ||--|{ SPEAKING_CRITERION_SCORE : "scored_by"
+
+    MOCK_EXAM ||--o{ MOCK_EXAM_ATTEMPT : "instance_of"
+
+    PARTNER_CENTER ||--|{ PARTNER_SLOT : "offers"
+    PARTNER_SLOT ||--o{ CENTER_BOOKING : "reserved_by"
+
+    VIDEO_LESSON ||--o{ LESSON_PROGRESS : "has_progress"
+
+    USER_PROFILE {
+        string phone PK "Primary mobile / identifier"
+        double targetBand "Target band (e.g. 7.5)"
+        string testDate "Timeline (e.g. In 3 Months)"
+        double listeningBand "Baseline listening score"
+        double readingBand "Baseline reading score"
+        double writingBand "Baseline writing score"
+        double speakingBand "Baseline speaking score"
+        boolean isOnboardingCompleted "Onboarding flag"
+    }
+
+    READING_TEST {
+        string id PK "Unique test identifier"
+        string title "Passage title"
+        string difficultyLevel "Easy | Medium | Hard"
+        double targetBand "Benchmark band level"
+        int timeLimitMinutes "60 minutes"
+        string passageText "Full academic reading text"
+    }
+
+    READING_QUESTION {
+        int id PK "Sequential question number (1-40)"
+        string testId FK "Associated reading test"
+        string type "MULTIPLE_CHOICE | TFNG | FILL_BLANK"
+        string questionText "Question stem prompt"
+        string correctAnswer "Answer key string"
+    }
+
+    READING_ATTEMPT {
+        string id PK "Attempt document ID"
+        string testId FK "Reference to ReadingTest"
+        string userId FK "Reference to UserProfile"
+        int score "Raw correct count (0-40)"
+        double bandScore "Calculated IELTS band (0.0-9.0)"
+        long timestamp "Submission Unix epoch millis"
+    }
+
+    LISTENING_TEST {
+        string id PK "Unique test identifier"
+        string title "Listening module title"
+        string audioUrl "Media3 audio stream endpoint"
+        int totalAudioSeconds "Audio playback length"
+        int transferTimeMinutes "10-minute transfer phase"
+    }
+
+    LISTENING_QUESTION {
+        int id PK "Question number (1-40)"
+        string testId FK "Associated listening test"
+        int section "Section 1, 2, 3, or 4"
+        string questionText "Prompt displayed during audio"
+        string correctAnswer "Answer key string"
+    }
+
+    LISTENING_ATTEMPT {
+        string id PK "Attempt document ID"
+        string testId FK "Reference to ListeningTest"
+        string userId FK "Reference to UserProfile"
+        int score "Raw correct count"
+        double bandScore "Official converted band score"
+        long timestamp "Submission timestamp"
+    }
+
+    WRITING_TASK {
+        string id PK "Unique task identifier"
+        string taskType "TASK_1 (150w) | TASK_2 (250w)"
+        string title "Task prompt title"
+        string prompt "Rubric instructions"
+        string imageUrl "Visual diagram URL"
+        int targetWordCount "150 or 250"
+    }
+
+    WRITING_ATTEMPT {
+        string id PK "Submission ID"
+        string taskId FK "Reference to WritingTask"
+        string userId FK "Reference to UserProfile"
+        string inputMethod "TEXT | PHOTO_SCAN"
+        string answerText "Candidate response text"
+        double overallBand "AI Examiner overall band"
+        int wordCount "Calculated word count"
+    }
+
+    SPEAKING_TASK {
+        string id PK "Speaking task ID"
+        int partNumber "1: Interview | 2: Cue Card | 3: Discussion"
+        string title "Prompt topic"
+        string part2CueCard "1-minute prep prompt"
+    }
+
+    SPEAKING_ATTEMPT {
+        string id PK "Attempt ID"
+        string taskId FK "Reference to SpeakingTask"
+        string userId FK "Reference to UserProfile"
+        string audioFilePath "Local audio file"
+        string transcription "Gemini AI transcript"
+        double overallBand "Oral band score"
+    }
+
+    MOCK_EXAM {
+        string id PK "Mock exam identifier"
+        string title "Official full mock sitting title"
+        string examType "WEEKLY | MONTHLY"
+        string readingTestId FK "ReadingTest reference"
+        string listeningTestId FK "ListeningTest reference"
+        string writingTaskId FK "WritingTask reference"
+        string speakingTaskId FK "SpeakingTask reference"
+        int totalDurationMinutes "160 minutes"
+    }
+
+    MOCK_EXAM_ATTEMPT {
+        string attemptId PK "Attempt session ID"
+        string mockExamId FK "Reference to MockExam"
+        string userId FK "Reference to UserProfile"
+        string status "IN_PROGRESS | COMPLETED"
+        double overallBand "Official rounded aggregate band"
+    }
+
+    PARTNER_CENTER {
+        string id PK "Unique center ID"
+        string name "Academy / venue name"
+        string city "Dhaka | Chattogram | Sylhet"
+        double latitude "GPS Latitude"
+        double longitude "GPS Longitude"
+        double rating "Average rating (1.0-5.0)"
+    }
+
+    PARTNER_SLOT {
+        string slotId PK "Slot identifier"
+        string centerId FK "Reference to PartnerCenter"
+        string date "Date string (YYYY-MM-DD)"
+        string time "Time slot"
+        double priceBdt "Fee in Bangladeshi Taka"
+        int seatsRemaining "Remaining seats"
+    }
+
+    CENTER_BOOKING {
+        string bookingId PK "Booking reference"
+        string userId FK "Reference to UserProfile"
+        string centerId FK "Reference to PartnerCenter"
+        string slotId FK "Reference to PartnerSlot"
+        double priceBdt "Amount paid in BDT"
+        string paymentStatus "SUCCESS | PENDING | FAILED"
+        string bookingStatus "CONFIRMED | CANCELLED"
+    }
+
+    VIDEO_LESSON {
+        string id PK "Lesson identifier"
+        string title "Lesson title"
+        string skillCategory "Listening | Reading | Writing | Speaking"
+        string duration "Runtime (e.g. 12:45)"
+        string videoUrl "Video streaming URL"
+    }
+
+    LESSON_PROGRESS {
+        string lessonId PK, FK "Reference to VideoLesson"
+        string userId FK "Reference to UserProfile"
+        long lastPositionMs "Last position"
+        boolean completed "Completion status"
+    }
+
+    IELTS_RESOURCE {
+        string key PK "Open Library Key (e.g. /works/OL...)"
+        string title "Resource Title"
+        string authorNames "Authors"
+        int firstPublishYear "Publication year"
+        int editionCount "Editions count"
+        int coverId "Open Library cover ID"
+    }
+    </div>
+  </div>
+
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'dark',
+      er: {
+        useMaxWidth: false
+      }
+    });
+  </script>
+</body>
+</html>

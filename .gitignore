@@ -1,0 +1,13 @@
+*-debug.log
+.env
+local.properties
+.gradle/
+build/
+app/build/
+.kotlin/
+.build-outputs/
+node_modules/
+*.iml
+.idea/
+debug.keystore
+app/google-services.json

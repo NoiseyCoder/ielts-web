@@ -1,0 +1,772 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global primitive helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Validation helpers
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             isValidId(data.userId) &&
+             data.phone is string &&
+             data.phone.size() <= 100 &&
+             data.targetBand is number &&
+             data.targetBand >= 0.0 &&
+             data.targetBand <= 9.0 &&
+             data.testDate is string &&
+             data.testDate.size() <= 64 &&
+             data.listeningBand is number &&
+             data.listeningBand >= 0.0 &&
+             data.listeningBand <= 9.0 &&
+             data.readingBand is number &&
+             data.readingBand >= 0.0 &&
+             data.readingBand <= 9.0 &&
+             data.writingBand is number &&
+             data.writingBand >= 0.0 &&
+             data.writingBand <= 9.0 &&
+             data.speakingBand is number &&
+             data.speakingBand >= 0.0 &&
+             data.speakingBand <= 9.0 &&
+             data.isOnboardingCompleted is bool &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time &&
+             (!('username' in data) || data.username == null || (data.username is string && data.username.size() <= 32)) &&
+             (!('displayName' in data) || data.displayName == null || (data.displayName is string && data.displayName.size() <= 120)) &&
+             (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 160)) &&
+             (!('emailVerified' in data) || data.emailVerified is bool) &&
+             (!('createdAt' in data) || (data.createdAt is timestamp && data.createdAt <= request.time));
+    }
+
+    function isValidCloudUpload(data) {
+      return data.id is string &&
+             isValidId(data.id) &&
+             data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.fileName is string &&
+             data.fileName.size() >= 1 &&
+             data.fileName.size() <= 200 &&
+             data.mimeType is string &&
+             data.mimeType.size() >= 1 &&
+             data.mimeType.size() <= 100 &&
+             data.sizeBytes is int &&
+             data.sizeBytes >= 0 &&
+             data.sizeBytes <= 20000000 &&
+             data.category is string &&
+             data.category in ['STUDY_NOTES', 'ESSAY_SCAN', 'SPEAKING_AUDIO', 'PROFILE_DOC'] &&
+             data.downloadUrl is string &&
+             data.downloadUrl.size() >= 1 &&
+             data.downloadUrl.size() <= 2000 &&
+             data.storagePath is string &&
+             data.storagePath.size() >= 1 &&
+             data.storagePath.size() <= 400 &&
+             data.createdAtMillis is int &&
+             data.createdAtMillis > 0 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidComment(data) {
+      return data.id is string &&
+             isValidId(data.id) &&
+             data.targetId is string &&
+             data.targetId.size() >= 1 &&
+             data.targetId.size() <= 128 &&
+             data.targetType is string &&
+             data.targetType in ['LESSON', 'CENTER', 'RESOURCE'] &&
+             data.authorId is string &&
+             data.authorId == request.auth.uid &&
+             data.authorName is string &&
+             data.authorName.size() >= 1 &&
+             data.authorName.size() <= 120 &&
+             data.authorUsername is string &&
+             data.authorUsername.size() <= 32 &&
+             data.text is string &&
+             data.text.size() >= 1 &&
+             data.text.size() <= 500 &&
+             data.createdAtMillis is int &&
+             data.createdAtMillis > 0 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidReaction(data) {
+      return data.id is string &&
+             isValidId(data.id) &&
+             data.targetId is string &&
+             data.targetId.size() >= 1 &&
+             data.targetId.size() <= 128 &&
+             data.targetType is string &&
+             data.targetType in ['LESSON', 'CENTER', 'RESOURCE'] &&
+             data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.type is string &&
+             data.type in ['LIKE', 'DISLIKE'] &&
+             data.updatedAtMillis is int &&
+             data.updatedAtMillis > 0;
+    }
+
+    function isValidCenterRating(data) {
+      return data.id is string &&
+             isValidId(data.id) &&
+             data.centerId is string &&
+             isValidId(data.centerId) &&
+             data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.authorName is string &&
+             data.authorName.size() >= 1 &&
+             data.authorName.size() <= 120 &&
+             data.stars is int &&
+             data.stars >= 1 &&
+             data.stars <= 5 &&
+             data.reviewText is string &&
+             data.reviewText.size() <= 400 &&
+             data.createdAtMillis is int &&
+             data.createdAtMillis > 0 &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidObjectiveAttempt(data) {
+      return data.id is string &&
+             isValidId(data.id) &&
+             data.testId is string &&
+             isValidId(data.testId) &&
+             data.testTitle is string &&
+             data.testTitle.size() <= 200 &&
+             data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userAnswers is map &&
+             data.userAnswers.size() <= 100 &&
+             data.score is int &&
+             data.score >= 0 &&
+             data.score <= 100 &&
+             data.totalQuestions is int &&
+             data.totalQuestions >= 0 &&
+             data.totalQuestions <= 100 &&
+             data.bandScore is number &&
+             data.bandScore >= 0.0 &&
+             data.bandScore <= 9.0 &&
+             data.timeTakenSeconds is int &&
+             data.timeTakenSeconds >= 0 &&
+             data.timestamp is int &&
+             data.timestamp > 0 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidWritingAttempt(data) {
+      return data.id is string &&
+             isValidId(data.id) &&
+             data.taskId is string &&
+             isValidId(data.taskId) &&
+             data.taskTitle is string &&
+             data.taskTitle.size() <= 200 &&
+             data.taskType is string &&
+             data.taskType.size() <= 32 &&
+             data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.inputMethod is string &&
+             data.inputMethod in ['TEXT', 'PHOTO_SCAN'] &&
+             data.answerText is string &&
+             data.answerText.size() <= 20000 &&
+             (!('photoUri' in data) || data.photoUri == null || (data.photoUri is string && data.photoUri.size() <= 1000)) &&
+             data.overallBand is number &&
+             data.overallBand >= 0.0 &&
+             data.overallBand <= 9.0 &&
+             data.criteriaScores is list &&
+             data.criteriaScores.size() <= 10 &&
+             data.generalFeedback is string &&
+             data.generalFeedback.size() <= 5000 &&
+             data.wordCount is int &&
+             data.wordCount >= 0 &&
+             data.wordCount <= 5000 &&
+             data.timeTakenSeconds is int &&
+             data.timeTakenSeconds >= 0 &&
+             data.timestamp is int &&
+             data.timestamp > 0 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidSpeakingAttempt(data) {
+      return data.id is string &&
+             isValidId(data.id) &&
+             data.taskId is string &&
+             isValidId(data.taskId) &&
+             data.taskTitle is string &&
+             data.taskTitle.size() <= 200 &&
+             data.partNumber is int &&
+             data.partNumber >= 0 &&
+             data.partNumber <= 3 &&
+             data.userId is string &&
+             data.userId == request.auth.uid &&
+             (!('audioFilePath' in data) || data.audioFilePath == null || (data.audioFilePath is string && data.audioFilePath.size() <= 1000)) &&
+             data.transcription is string &&
+             data.transcription.size() <= 20000 &&
+             data.overallBand is number &&
+             data.overallBand >= 0.0 &&
+             data.overallBand <= 9.0 &&
+             data.criteriaScores is list &&
+             data.criteriaScores.size() <= 10 &&
+             data.generalFeedback is string &&
+             data.generalFeedback.size() <= 5000 &&
+             data.pronunciationAssessmentNote is string &&
+             data.pronunciationAssessmentNote.size() <= 2000 &&
+             (!('instructorReview' in data) || data.instructorReview == null || (data.instructorReview is string && data.instructorReview.size() <= 5000)) &&
+             data.timestamp is int &&
+             data.timestamp > 0 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidLessonProgress(data) {
+      return data.lessonId is string &&
+             isValidId(data.lessonId) &&
+             data.lastPositionMs is int &&
+             data.lastPositionMs >= 0 &&
+             data.durationMs is int &&
+             data.durationMs >= 0 &&
+             data.completed is bool &&
+             data.lastUpdatedTimestamp is int &&
+             data.lastUpdatedTimestamp > 0 &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidMockExamAttempt(data) {
+      return data.attemptId is string &&
+             isValidId(data.attemptId) &&
+             data.mockExamId is string &&
+             isValidId(data.mockExamId) &&
+             data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.examTitle is string &&
+             data.examTitle.size() <= 200 &&
+             data.examType is string &&
+             data.examType in ['WEEKLY', 'MONTHLY'] &&
+             data.startTimeMillis is int &&
+             data.startTimeMillis > 0 &&
+             data.endTimeMillis is int &&
+             data.endTimeMillis >= 0 &&
+             data.status is string &&
+             data.status in ['IN_PROGRESS', 'COMPLETED'] &&
+             data.currentSection is string &&
+             data.currentSection.size() <= 64 &&
+             data.listeningBand is number &&
+             data.listeningBand >= 0.0 &&
+             data.listeningBand <= 9.0 &&
+             data.readingBand is number &&
+             data.readingBand >= 0.0 &&
+             data.readingBand <= 9.0 &&
+             data.writingBand is number &&
+             data.writingBand >= 0.0 &&
+             data.writingBand <= 9.0 &&
+             data.speakingBand is number &&
+             data.speakingBand >= 0.0 &&
+             data.speakingBand <= 9.0 &&
+             data.overallBand is number &&
+             data.overallBand >= 0.0 &&
+             data.overallBand <= 9.0 &&
+             data.listeningAnswersJson is string &&
+             data.listeningAnswersJson.size() <= 20000 &&
+             data.readingAnswersJson is string &&
+             data.readingAnswersJson.size() <= 20000 &&
+             data.writingEssayText is string &&
+             data.writingEssayText.size() <= 20000 &&
+             data.speakingAudioUri is string &&
+             data.speakingAudioUri.size() <= 1000 &&
+             data.officialTimeUpTimeMillis is int &&
+             data.officialTimeUpTimeMillis >= 0 &&
+             data.actualSubmissionTimeMillis is int &&
+             data.actualSubmissionTimeMillis >= 0 &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidCenterBooking(data) {
+      return data.bookingId is string &&
+             isValidId(data.bookingId) &&
+             data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userName is string &&
+             data.userName.size() <= 120 &&
+             data.userPhone is string &&
+             data.userPhone.size() <= 40 &&
+             data.centerId is string &&
+             isValidId(data.centerId) &&
+             data.centerName is string &&
+             data.centerName.size() <= 200 &&
+             data.centerAddress is string &&
+             data.centerAddress.size() <= 300 &&
+             data.slotId is string &&
+             isValidId(data.slotId) &&
+             data.slotDate is string &&
+             data.slotDate.size() <= 40 &&
+             data.slotTime is string &&
+             data.slotTime.size() <= 64 &&
+             data.slotTitle is string &&
+             data.slotTitle.size() <= 200 &&
+             data.slotType is string &&
+             data.slotType in ['PRACTICE_MOCK', 'COACHING_SESSION'] &&
+             data.priceBdt is number &&
+             data.priceBdt >= 0.0 &&
+             data.priceBdt <= 100000.0 &&
+             data.paymentStatus is string &&
+             data.paymentStatus in ['SUCCESS', 'FAILED', 'PENDING'] &&
+             data.paymentTranId is string &&
+             data.paymentTranId.size() <= 128 &&
+             data.bookingStatus is string &&
+             data.bookingStatus in ['CONFIRMED', 'COMPLETED', 'CANCELLED'] &&
+             data.createdAtMillis is int &&
+             data.createdAtMillis > 0 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidPartnerCenterSlots(data) {
+      return data.slots is list &&
+             data.slots.size() <= 50;
+    }
+
+    // User profile documents & user-owned subcollections
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'phone', 'targetBand', 'testDate',
+                         'listeningBand', 'readingBand', 'writingBand',
+                         'speakingBand', 'isOnboardingCompleted', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'phone', 'username', 'targetBand', 'testDate',
+                         'listeningBand', 'readingBand', 'writingBand',
+                         'speakingBand', 'isOnboardingCompleted',
+                         'displayName', 'email', 'emailVerified', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'phone', 'username', 'targetBand', 'testDate',
+                         'listeningBand', 'readingBand', 'writingBand',
+                         'speakingBand', 'isOnboardingCompleted',
+                         'displayName', 'email', 'emailVerified', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /readingAttempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(attemptId) &&
+                         incoming().id == attemptId &&
+                         incoming().keys().hasAll([
+                           'id', 'testId', 'testTitle', 'userId', 'userAnswers',
+                           'score', 'totalQuestions', 'bandScore', 'timeTakenSeconds',
+                           'timestamp', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'id', 'testId', 'testTitle', 'userId', 'userAnswers',
+                           'score', 'totalQuestions', 'bandScore', 'timeTakenSeconds',
+                           'timestamp', 'createdAt'
+                         ]) &&
+                         isValidObjectiveAttempt(incoming());
+        allow update, delete: if false;
+      }
+
+      match /listeningAttempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(attemptId) &&
+                         incoming().id == attemptId &&
+                         incoming().keys().hasAll([
+                           'id', 'testId', 'testTitle', 'userId', 'userAnswers',
+                           'score', 'totalQuestions', 'bandScore', 'timeTakenSeconds',
+                           'timestamp', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'id', 'testId', 'testTitle', 'userId', 'userAnswers',
+                           'score', 'totalQuestions', 'bandScore', 'timeTakenSeconds',
+                           'timestamp', 'createdAt'
+                         ]) &&
+                         isValidObjectiveAttempt(incoming());
+        allow update, delete: if false;
+      }
+
+      match /writingAttempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(attemptId) &&
+                         incoming().id == attemptId &&
+                         incoming().keys().hasAll([
+                           'id', 'taskId', 'taskTitle', 'taskType', 'userId',
+                           'inputMethod', 'answerText', 'overallBand', 'criteriaScores',
+                           'generalFeedback', 'wordCount', 'timeTakenSeconds',
+                           'timestamp', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'id', 'taskId', 'taskTitle', 'taskType', 'userId',
+                           'inputMethod', 'answerText', 'photoUri', 'overallBand',
+                           'criteriaScores', 'generalFeedback', 'wordCount',
+                           'timeTakenSeconds', 'timestamp', 'createdAt'
+                         ]) &&
+                         isValidWritingAttempt(incoming());
+        allow update, delete: if false;
+      }
+
+      match /speakingAttempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(attemptId) &&
+                         incoming().id == attemptId &&
+                         incoming().keys().hasAll([
+                           'id', 'taskId', 'taskTitle', 'partNumber', 'userId',
+                           'transcription', 'overallBand', 'criteriaScores',
+                           'generalFeedback', 'pronunciationAssessmentNote',
+                           'timestamp', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'id', 'taskId', 'taskTitle', 'partNumber', 'userId',
+                           'audioFilePath', 'transcription', 'overallBand',
+                           'criteriaScores', 'generalFeedback',
+                           'pronunciationAssessmentNote', 'instructorReview',
+                           'timestamp', 'createdAt'
+                         ]) &&
+                         isValidSpeakingAttempt(incoming());
+        allow update, delete: if false;
+      }
+
+      match /lessonProgress/{lessonId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(lessonId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(lessonId) &&
+                         incoming().lessonId == lessonId &&
+                         incoming().keys().hasAll([
+                           'lessonId', 'lastPositionMs', 'durationMs',
+                           'completed', 'lastUpdatedTimestamp', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'lessonId', 'lastPositionMs', 'durationMs',
+                           'completed', 'lastUpdatedTimestamp', 'updatedAt'
+                         ]) &&
+                         isValidLessonProgress(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(lessonId) &&
+                         isValidLessonProgress(incoming()) &&
+                         incoming().lessonId == existing().lessonId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'lastPositionMs', 'durationMs', 'completed',
+                           'lastUpdatedTimestamp', 'updatedAt'
+                         ]);
+        allow delete: if false;
+      }
+
+      match /mockExamAttempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(attemptId) &&
+                         incoming().attemptId == attemptId &&
+                         incoming().status == 'IN_PROGRESS' &&
+                         incoming().keys().hasAll([
+                           'attemptId', 'mockExamId', 'userId', 'examTitle', 'examType',
+                           'startTimeMillis', 'endTimeMillis', 'status', 'currentSection',
+                           'listeningBand', 'readingBand', 'writingBand', 'speakingBand',
+                           'overallBand', 'listeningAnswersJson', 'readingAnswersJson',
+                           'writingEssayText', 'speakingAudioUri',
+                           'officialTimeUpTimeMillis', 'actualSubmissionTimeMillis',
+                           'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'attemptId', 'mockExamId', 'userId', 'examTitle', 'examType',
+                           'startTimeMillis', 'endTimeMillis', 'status', 'currentSection',
+                           'listeningBand', 'readingBand', 'writingBand', 'speakingBand',
+                           'overallBand', 'listeningAnswersJson', 'readingAnswersJson',
+                           'writingEssayText', 'speakingAudioUri',
+                           'officialTimeUpTimeMillis', 'actualSubmissionTimeMillis',
+                           'updatedAt'
+                         ]) &&
+                         isValidMockExamAttempt(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(attemptId) &&
+                         isValidMockExamAttempt(incoming()) &&
+                         existing().status != 'COMPLETED' &&
+                         incoming().attemptId == existing().attemptId &&
+                         incoming().mockExamId == existing().mockExamId &&
+                         incoming().userId == existing().userId &&
+                         incoming().startTimeMillis == existing().startTimeMillis &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'endTimeMillis', 'status', 'currentSection',
+                           'listeningBand', 'readingBand', 'writingBand',
+                           'speakingBand', 'overallBand',
+                           'listeningAnswersJson', 'readingAnswersJson',
+                           'writingEssayText', 'speakingAudioUri',
+                           'officialTimeUpTimeMillis', 'actualSubmissionTimeMillis',
+                           'updatedAt'
+                         ]);
+        allow delete: if false;
+      }
+
+      match /centerBookings/{bookingId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(bookingId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(bookingId) &&
+                         incoming().bookingId == bookingId &&
+                         incoming().keys().hasAll([
+                           'bookingId', 'userId', 'userName', 'userPhone',
+                           'centerId', 'centerName', 'centerAddress',
+                           'slotId', 'slotDate', 'slotTime', 'slotTitle', 'slotType',
+                           'priceBdt', 'paymentStatus', 'paymentTranId', 'bookingStatus',
+                           'createdAtMillis', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'bookingId', 'userId', 'userName', 'userPhone',
+                           'centerId', 'centerName', 'centerAddress',
+                           'slotId', 'slotDate', 'slotTime', 'slotTitle', 'slotType',
+                           'priceBdt', 'paymentStatus', 'paymentTranId', 'bookingStatus',
+                           'createdAtMillis', 'createdAt'
+                         ]) &&
+                         isValidCenterBooking(incoming());
+        allow update, delete: if false;
+      }
+
+      match /uploads/{uploadId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(uploadId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(uploadId) &&
+                         incoming().id == uploadId &&
+                         incoming().keys().hasAll([
+                           'id', 'userId', 'fileName', 'mimeType', 'sizeBytes',
+                           'category', 'downloadUrl', 'storagePath', 'createdAtMillis', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'id', 'userId', 'fileName', 'mimeType', 'sizeBytes',
+                           'category', 'downloadUrl', 'storagePath', 'createdAtMillis', 'createdAt'
+                         ]) &&
+                         isValidCloudUpload(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(uploadId);
+      }
+    }
+
+    // Real-time unique @username directory
+    match /usernames/{username} {
+      allow get: if isSignedIn() && isValidId(username);
+      allow list: if false;
+      allow create: if isSignedIn() &&
+                       isValidId(username) &&
+                       username.matches('^[a-z0-9_]{3,24}$') &&
+                       incoming().keys().hasAll(['username', 'userId', 'claimedAt']) &&
+                       incoming().keys().hasOnly(['username', 'userId', 'claimedAt']) &&
+                       incoming().username == username &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().claimedAt is timestamp &&
+                       incoming().claimedAt <= request.time;
+      allow update: if isSignedIn() &&
+                       existing().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['username', 'userId', 'claimedAt']) &&
+                       incoming().keys().hasOnly(['username', 'userId', 'claimedAt']) &&
+                       incoming().username == existing().username &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().claimedAt is timestamp &&
+                       incoming().claimedAt <= request.time;
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // Real-time student comments
+    match /comments/{commentId} {
+      allow get: if isSignedIn() && isValidId(commentId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() &&
+                       isValidId(commentId) &&
+                       incoming().id == commentId &&
+                       incoming().keys().hasAll([
+                         'id', 'targetId', 'targetType', 'authorId',
+                         'authorName', 'authorUsername', 'text', 'createdAtMillis', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'id', 'targetId', 'targetType', 'authorId',
+                         'authorName', 'authorUsername', 'text', 'createdAtMillis', 'createdAt'
+                       ]) &&
+                       isValidComment(incoming());
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(commentId) && existing().authorId == request.auth.uid;
+    }
+
+    // Live Like / Dislike votes
+    match /reactions/{reactionId} {
+      allow get: if isSignedIn() && isValidId(reactionId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() &&
+                       isValidId(reactionId) &&
+                       incoming().id == reactionId &&
+                       incoming().keys().hasAll(['id', 'targetId', 'targetType', 'userId', 'type', 'updatedAtMillis']) &&
+                       incoming().keys().hasOnly(['id', 'targetId', 'targetType', 'userId', 'type', 'updatedAtMillis']) &&
+                       isValidReaction(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(reactionId) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().id == existing().id &&
+                       incoming().targetId == existing().targetId &&
+                       incoming().userId == existing().userId &&
+                       incoming().keys().hasAll(['id', 'targetId', 'targetType', 'userId', 'type', 'updatedAtMillis']) &&
+                       incoming().keys().hasOnly(['id', 'targetId', 'targetType', 'userId', 'type', 'updatedAtMillis']) &&
+                       isValidReaction(incoming());
+      allow delete: if isSignedIn() && isValidId(reactionId) && existing().userId == request.auth.uid;
+    }
+
+    // Interactive 1-5 Star Partner Center ratings
+    match /centerRatings/{ratingId} {
+      allow get: if isSignedIn() && isValidId(ratingId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() &&
+                       isValidId(ratingId) &&
+                       incoming().id == ratingId &&
+                       incoming().keys().hasAll([
+                         'id', 'centerId', 'userId', 'authorName',
+                         'stars', 'reviewText', 'createdAtMillis', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'id', 'centerId', 'userId', 'authorName',
+                         'stars', 'reviewText', 'createdAtMillis', 'updatedAt'
+                       ]) &&
+                       isValidCenterRating(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(ratingId) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().id == existing().id &&
+                       incoming().centerId == existing().centerId &&
+                       incoming().userId == existing().userId &&
+                       incoming().keys().hasAll([
+                         'id', 'centerId', 'userId', 'authorName',
+                         'stars', 'reviewText', 'createdAtMillis', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'id', 'centerId', 'userId', 'authorName',
+                         'stars', 'reviewText', 'createdAtMillis', 'updatedAt'
+                       ]) &&
+                       isValidCenterRating(incoming());
+      allow delete: if isSignedIn() && isValidId(ratingId) && existing().userId == request.auth.uid;
+    }
+
+    // Shared curated catalog collections (readable by authenticated candidates, admin-seeded)
+    match /readingTests/{testId} {
+      allow get: if isSignedIn() && isValidId(testId);
+      allow list: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /listeningTests/{testId} {
+      allow get: if isSignedIn() && isValidId(testId);
+      allow list: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /writingTasks/{taskId} {
+      allow get: if isSignedIn() && isValidId(taskId);
+      allow list: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /speakingTasks/{taskId} {
+      allow get: if isSignedIn() && isValidId(taskId);
+      allow list: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /videoLessons/{lessonId} {
+      allow get: if isSignedIn() && isValidId(lessonId);
+      allow list: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /mockExams/{examId} {
+      allow get: if isSignedIn() && isValidId(examId);
+      allow list: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /partnerCenters/{centerId} {
+      allow get: if isSignedIn() && isValidId(centerId);
+      allow list: if isSignedIn();
+      allow create, delete: if false;
+      allow update: if isSignedIn() &&
+                       isValidId(centerId) &&
+                       isValidPartnerCenterSlots(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['slots']);
+
+      match /bookings/{bookingId} {
+        allow get: if isSignedIn() && isValidId(centerId) && isValidId(bookingId) && existing().userId == request.auth.uid;
+        allow list: if isSignedIn() && existing().userId == request.auth.uid;
+        allow create: if isSignedIn() &&
+                         isValidId(centerId) &&
+                         isValidId(bookingId) &&
+                         incoming().centerId == centerId &&
+                         incoming().bookingId == bookingId &&
+                         incoming().keys().hasAll([
+                           'bookingId', 'userId', 'userName', 'userPhone',
+                           'centerId', 'centerName', 'centerAddress',
+                           'slotId', 'slotDate', 'slotTime', 'slotTitle', 'slotType',
+                           'priceBdt', 'paymentStatus', 'paymentTranId', 'bookingStatus',
+                           'createdAtMillis', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'bookingId', 'userId', 'userName', 'userPhone',
+                           'centerId', 'centerName', 'centerAddress',
+                           'slotId', 'slotDate', 'slotTime', 'slotTitle', 'slotType',
+                           'priceBdt', 'paymentStatus', 'paymentTranId', 'bookingStatus',
+                           'createdAtMillis', 'createdAt'
+                         ]) &&
+                         isValidCenterBooking(incoming()) &&
+                         exists(/databases/$(database)/documents/partnerCenters/$(centerId));
+        allow update, delete: if false;
+      }
+    }
+  }
+}
