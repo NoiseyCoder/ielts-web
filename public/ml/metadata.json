@@ -1,0 +1,37 @@
+{
+  "name": "IELTS band estimator",
+  "features": [
+    "studyHours",
+    "mockCount",
+    "accuracy",
+    "vocabulary",
+    "confidence"
+  ],
+  "ranges": {
+    "studyHours": [
+      0,
+      40
+    ],
+    "mockCount": [
+      0,
+      20
+    ],
+    "accuracy": [
+      0,
+      100
+    ],
+    "vocabulary": [
+      0,
+      100
+    ],
+    "confidence": [
+      0,
+      100
+    ]
+  },
+  "output": "band 4.0–9.0",
+  "samples": 2400,
+  "loss": 0.0007587899453938007,
+  "trainedAt": "2026-12-07T17:00:04.935Z",
+  "note": "Synthetic training data. An estimate for practice, not an official IELTS result."
+}

@@ -11,3 +11,6 @@ node_modules/
 .idea/
 debug.keystore
 app/google-services.json
+data/
+.lean/
+dist/
