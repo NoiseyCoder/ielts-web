@@ -51,6 +51,7 @@ npm run typecheck
 npm run build
 npm run smoke          # requires the dev server and Playwright
 npm run smoke:realtime # two-client Socket.IO check
+npm run smoke:rubric   # ML, ratings, pagination, media, maps, PDFs
 npm run check:pwa      # against a preview server on :4173
 npm run shots          # screenshots to /tmp/opencode/ui
 ```

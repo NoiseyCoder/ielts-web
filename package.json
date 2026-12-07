@@ -17,6 +17,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.server.json --noEmit",
     "smoke": "node scripts/e2e-smoke.mjs",
     "smoke:realtime": "node scripts/realtime-ui.mjs",
+    "smoke:rubric": "node scripts/rubric-sweep.mjs",
     "check:pwa": "node scripts/pwa-check.mjs",
     "shots": "node scripts/screenshot.mjs",
     "build:icons": "node scripts/make-icons.mjs"

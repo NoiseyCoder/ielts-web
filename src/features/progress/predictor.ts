@@ -21,6 +21,10 @@ export function roundPredictedBand(value: number) {
   return Math.min(9, Math.max(4, rounded));
 }
 
+export function predictedBandFromOutput(output: number) {
+  return roundPredictedBand(4 + Math.min(1, Math.max(0, output)) * 5);
+}
+
 export function fallbackBand(inputs: PredictorInputs) {
   const estimate = 4
     + (inputs.studyHours / 40) * 1.5

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizePredictorInputs, roundPredictedBand } from './predictor';
+import { normalizePredictorInputs, predictedBandFromOutput, roundPredictedBand } from './predictor';
 
 describe('band predictor input helpers', () => {
   it('normalizes each slider to its model range', () => {
@@ -13,5 +13,11 @@ describe('band predictor input helpers', () => {
     expect(roundPredictedBand(6.25)).toBe(6.5);
     expect(roundPredictedBand(8.75)).toBe(9);
     expect(roundPredictedBand(9.8)).toBe(9);
+  });
+
+  it('maps the model sigmoid output back to the band range', () => {
+    expect(predictedBandFromOutput(0)).toBe(4);
+    expect(predictedBandFromOutput(0.5)).toBe(6.5);
+    expect(predictedBandFromOutput(1)).toBe(9);
   });
 });

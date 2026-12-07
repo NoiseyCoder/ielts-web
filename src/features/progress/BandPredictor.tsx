@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as tf from '@tensorflow/tfjs';
 import { Badge, BandScale, Card, Field, Skeleton } from '../../components/design';
-import { fallbackBand, normalizePredictorInputs, roundPredictedBand, type PredictorInputs } from './predictor';
+import { fallbackBand, normalizePredictorInputs, predictedBandFromOutput, type PredictorInputs } from './predictor';
 
 const initialInputs: PredictorInputs = {
   studyHours: 10,
@@ -65,7 +65,7 @@ export function BandPredictor() {
       const outputs = Array.isArray(prediction) ? prediction : [prediction];
       const value = outputs[0].dataSync()[0];
       outputs.forEach((output) => output.dispose());
-      setPredictedBand(roundPredictedBand(value));
+      setPredictedBand(predictedBandFromOutput(value));
     } catch {
       model.dispose();
       setModel(null);
