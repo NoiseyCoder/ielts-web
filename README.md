@@ -1,65 +1,94 @@
-# IELTS Prep BD (React Edition)
+# IELTS Prep BD — Ink & Marigold PWA
 
-A comprehensive IELTS exam preparation web application tailored for Bangladeshi students, rewritten from Android into a React + TypeScript + Vite + Tailwind CSS application.
+A mobile-first IELTS preparation workbook for Bangladeshi candidates. React 19 PWA on the client, Express 5 + SQLite on the server, Socket.IO for live updates, and TensorFlow.js for on-device band prediction.
 
-## Core Features Preserved & Ported
+Built against the instructor brief in `Mobile Apps.pdf` (23 required features plus item 24, still TBD). The honest deltas — cloud storage, Crystal Report and the free LLM tier — are recorded in [`docs/specs/10-instructor-brief.md`](docs/specs/10-instructor-brief.md).
 
-1. **Authentication & Profile Setup**:
-   - Phone OTP verification flow with Bangladeshi (+880) mobile validation and quick demo autofill.
-   - Alternative Email sign-in, Google sign-in, and guest skip access.
-   - 3-Step Profile Onboarding:
-     - Target Band selection (Band 5.5 to 9.0).
-     - Exam Timeline pacing (1 Month, 3 Months, 6 Months, Flexible).
-     - 4-Skill Self-Assessment sliders (Listening, Reading, Writing, Speaking) establishing a baseline band score.
+## Run it
 
-2. **Goal-Gradient Progress Roadmap (Emerald Focus UI)**:
-   - Dynamic SVG progress ring tracking candidate percentage toward target goal band.
-   - Milestone and baseline cards with culturally resonant emerald green and paper palette.
-   - Interactive skill breakdown rows with target gap badges.
+```bash
+npm install
+npm run seed      # reset the demo database
+npm run dev       # API :8787 + web :3000
+```
 
-3. **Target Skill Modules & Practice Hub**:
-   - **Academic Reading**:
-     - 60-minute countdown exam timer.
-     - Split passage reader and question panel with font sizing (A-/A+).
-     - Multiple-choice, True/False/Not Given, and Fill-in-the-blank questions.
-     - Comprehensive scoring, IELTS band conversion, and answer explanations.
-   - **Listening Practice**:
-     - Interactive audio player with scrubber, duration, and volume controls.
-     - Simultaneous form completion, multiple-choice, and matching questions.
-     - 10-minute transfer time countdown.
-     - Full performance breakdown with answer keys.
-   - **Writing Practice**:
-     - Academic Task 1 & Task 2 prompt cards with visual graphs/diagrams.
-     - Live word counter with minimum target indicator.
-     - Typed essay mode and photo scan / camera upload for handwritten scripts.
-     - AI Senior Examiner evaluation grading against all 4 official criteria (Task Achievement/Response, Coherence & Cohesion, Lexical Resource, Grammatical Range & Accuracy).
-   - **Speaking Practice**:
-     - Part 1, Part 2 Cue Card (with 1-minute prep countdown timer and scratchpad), and Part 3 Deep Discussion.
-     - Voice recorder with live recording timer and audio preview.
-     - AI Examiner multimodal acoustic pronunciation analysis and 4-criteria feedback notes.
+Open `http://localhost:3000`.
 
-4. **Strategy Video Lessons Library**:
-   - Skill filters (Listening, Reading, Writing, Speaking, All).
-   - Video player with strategy takeaways.
-   - Offline download simulation and persistence.
+| Demo account | Password |
+|---|---|
+| `demo@ielts.bd` | `demo1234` |
+| `nadia@ielts.bd` | `nadia1234` |
 
-5. **Weekly & Monthly Full Sitting Mock Exams**:
-   - Uninterrupted 160-minute continuous full exam sitting across all 4 skills.
-   - 3-minute grace period buffer banner on timer expiration.
-   - Official IELTS overall band rounding formula (.25 and .75 boundaries).
-   - Candidate Test Report with per-skill breakdown and past attempt history.
+The sign-in screen also has one-tap demo buttons. No external account is required: AI, uploads, email and SMS all have local fallbacks.
 
-6. **Partner Coaching Center Locator & SSLCommerz Booking**:
-   - Searchable centers in Dhaka (Dhanmondi, Uttara), Chittagong (Agrabad), and Sylhet (Zindabazar).
-   - Slot details, pricing in BDT (৳), and real-time seat tracking.
-   - Modal SSLCommerz payment sheet supporting bKash, Nagad, and Card payments.
-   - Atomic seat reservation decrements available capacity.
-   - "My Bookings" confirmed passes with pass ID and QR code simulation.
-   - Disclaimer: Booking is for partner center practice mock sitting and does not register for official IDP/British Council exam.
+### Android
 
-## Technology Stack
+The app is a PWA. Open the LAN URL in Chrome/Brave and install it from the browser menu on an HTTPS origin (or `localhost`). For a USB-tethered demo:
 
-- **Framework**: React 19 + TypeScript + Vite
-- **Styling**: Tailwind CSS v4 with custom Emerald Focus theme
-- **Icons**: Lucide React
-- **Persistence**: LocalStorage with automatic schema recovery
+```bash
+adb reverse tcp:3000 tcp:3000   # dev app
+adb reverse tcp:8788 tcp:8788   # production build, installable PWA
+```
+
+`http://localhost:8788` is a secure context, so the install prompt and service worker work there. The LAN URL is fine for every feature except install/service-worker, which browsers restrict to secure origins.
+
+## What is implemented
+
+- **Auth and verification** — register, debounced live username check, email and phone OTP flows, onboarding, JWT httpOnly sessions, visible session expiry.
+- **Community** — post composer with image upload, category/skill/visibility selects, feed filters, server pagination, comments with one-level replies, likes/dislikes, star ratings, all live over Socket.IO.
+- **Practice** — skill/difficulty filters, paginated library, timed reading/listening/writing/speaking player, scoring, answer review, attempt history, bands.
+- **Learn** — paginated strategy lessons, YouTube player, saved progress and completion.
+- **Centers** — map embed, geolocation distance sort, ratings, datepicker booking, live seat counts, cancellation.
+- **Progress** — per-skill bands, attempt trend, app rating, TensorFlow.js predictor, ERD viewer, Crystal-style PDF report.
+- **Profile** — editable details, upload vault (local / S3 / Cloudinary provider labels), avatar selection, bookings, app rating, session panel.
+- **AI coach** — Gemini if `GEMINI_API_KEY`, then Pollinations' OpenAI-compatible endpoint, then a deterministic offline coach. The provider badge is always truthful.
+
+## Stack
+
+| Layer | Choice |
+|---|---|
+| Client | React 19, TypeScript, Vite 6, Tailwind v4, GSAP, Socket.IO client |
+| Server | Express 5, `node:sqlite`, Socket.IO, JWT cookie, Zod, PDFKit |
+| API surface | REST under `/api`, GraphQL Yoga at `/graphql` |
+| ML | TensorFlow.js model in `public/ml/` |
+| Storage | Local disk by default; S3/MinIO or Cloudinary adapters |
+| Delivery | Dockerfile, Compose (optional MinIO profile), GitHub Actions |
+
+## Useful commands
+
+```bash
+npm run typecheck
+npm test                 # 20 tests
+npm run build
+npm run smoke            # API + UI flow (needs dev server + Playwright)
+npm run smoke:realtime   # two-client Socket.IO check
+npm run smoke:rubric     # ML, ratings, pagination, media, maps, PDFs
+npm run check:pwa        # manifest + service worker, preview on :4173
+npm run qa:device        # real Android via adb reverse + CDP
+npm run qa:device:details
+npm run build:erd        # regenerate docs/ERD.svg + PDF
+npm run train:ml         # retrain the band model
+```
+
+## Repository map
+
+| Path | Contents |
+|---|---|
+| `src/` | React client: screens, feature components, design system, client libraries |
+| `server/` | API, schema, seed, sockets, AI, storage, PDF report |
+| `docs/specs/` | Product, rubric matrix, architecture, data model, API, feature and QA specs |
+| `docs/qa/` | Real-device evidence and reproduce commands |
+| `docs/ERD.pdf` | Scalable ERD for submission |
+| `public/` | PWA manifest, service worker, icons, fonts, ML model, ERD copies |
+| `app/`, `gradle/` | Original Android native app, untouched on this branch |
+| `scripts/` | Seed-adjacent utilities, QA, screenshots, ERD and ML generation |
+
+## Environment
+
+Copy `.env.example` to `.env` only if you need the optional adapters. Everything below is optional:
+
+- `GEMINI_API_KEY` or `AI_API_KEY` — live LLM without the free-tier delay.
+- `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` — S3/MinIO uploads.
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_UPLOAD_PRESET` — Cloudinary uploads.
+- `SMTP_*` — real email; otherwise a preview URL is shown.
+- `TWILIO_*` — real SMS; otherwise the demo panel shows the code.
