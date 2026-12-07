@@ -21,16 +21,34 @@ Open `http://localhost:3000`.
 
 The sign-in screen also has one-tap demo buttons. No external account is required: AI, uploads, email and SMS all have local fallbacks.
 
-### Android
+### Android APK
 
-The app is a PWA. Open the LAN URL in Chrome/Brave and install it from the browser menu on an HTTPS origin (or `localhost`). For a USB-tethered demo:
+`android-apk/` is a small native WebView shell around the same PWA. It adds the file picker, microphone/location prompts, cookie-aware downloads and back navigation that a browser tab normally provides. Build it with the Android SDK tools; no Gradle or Android Studio is required:
 
 ```bash
-adb reverse tcp:3000 tcp:3000   # dev app
-adb reverse tcp:8788 tcp:8788   # production build, installable PWA
+cd android-apk
+./build.sh                 # writes android-apk/ielts-prep-bd.apk
+adb install -r ielts-prep-bd.apk
 ```
 
-`http://localhost:8788` is a secure context, so the install prompt and service worker work there. The LAN URL is fine for every feature except install/service-worker, which browsers restrict to secure origins.
+The APK defaults to `http://192.168.0.230:8788`. Long-press the "IELTS Prep BD" wordmark on the splash or error screen to change the server address.
+
+For the full secure-context features (microphone recording, live geolocation, service worker/PWA), use the USB-localhost mode:
+
+```bash
+adb reverse tcp:8788 tcp:8788
+adb shell am force-stop bd.ielts.prep
+adb shell am start -n bd.ielts.prep/.MainActivity --es server_url http://localhost:8788
+```
+
+The LAN HTTP origin is fine for every other feature, including the embedded Google Map. The production server is started with:
+
+```bash
+npm run build
+PORT=8788 NODE_ENV=production npm start
+```
+
+The progress report uses a native download bridge (`window.AndroidDownload`) so it saves through MediaStore even on ROMs without the DownloadManager service. In a browser it falls back to the normal PDF URL.
 
 ## What is implemented
 
@@ -66,6 +84,7 @@ npm run smoke:rubric     # ML, ratings, pagination, media, maps, PDFs
 npm run check:pwa        # manifest + service worker, preview on :4173
 npm run qa:device        # real Android via adb reverse + CDP
 npm run qa:device:details
+node scripts/apk-webview-qa.mjs   # the installed APK over WebView DevTools
 npm run build:erd        # regenerate docs/ERD.svg + PDF
 npm run train:ml         # retrain the band model
 ```
@@ -80,7 +99,8 @@ npm run train:ml         # retrain the band model
 | `docs/qa/` | Real-device evidence and reproduce commands |
 | `docs/ERD.pdf` | Scalable ERD for submission |
 | `public/` | PWA manifest, service worker, icons, fonts, ML model, ERD copies |
-| `app/`, `gradle/` | Original Android native app, untouched on this branch |
+| `app/`, `gradle/` | Original Android native app, kept as a reference; the shipped client is React |
+| `android-apk/` | Native WebView shell, build script and signed debug APK |
 | `scripts/` | Seed-adjacent utilities, QA, screenshots, ERD and ML generation |
 
 ## Environment

@@ -148,6 +148,10 @@ router.get('/:id', optionalAuth, (req, res) => {
     fail(res, 404, 'NOT_FOUND', 'That post does not exist.');
     return;
   }
+  if (post.visibility === 'followers' && post.author.id !== req.user?.id) {
+    fail(res, 404, 'NOT_FOUND', 'That post does not exist.');
+    return;
+  }
   res.json({ post });
 });
 

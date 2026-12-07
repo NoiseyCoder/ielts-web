@@ -17,3 +17,7 @@ dist/
 
 # Instructor brief (kept local, not part of the app)
 Mobile Apps.pdf
+
+# Android APK build intermediates
+android-apk/build/
+docs/showcase/feature-showcase.html

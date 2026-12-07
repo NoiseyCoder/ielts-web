@@ -8,6 +8,7 @@
 | Browser | Brave 158.0.8127.108 (Chromium) |
 | CSS viewport | **360 × 652**, DPR 2 |
 | App URL | `http://localhost:3000` over `adb reverse`, and `http://localhost:8788` for the production PWA |
+| APK | `bd.ielts.prep`, WebView shell, default `http://192.168.0.230:8788` |
 
 ### Results
 
@@ -48,6 +49,44 @@ npm run qa:device:details   # detail screens, ML, production PWA
 ```
 
 Open `http://localhost:3000` in the phone browser first. Service workers are only available in a secure context, so the PWA check uses `http://localhost:8788` through `adb reverse`; a deployed HTTPS origin works the same way.
+
+## Android APK (WebView shell)
+
+`android-apk/` wraps the same PWA in a minimal native shell (`bd.ielts.prep`). It adds the file picker, microphone/location prompts, cookie-aware downloads and back navigation. The signed debug APK is committed at `android-apk/ielts-prep-bd.apk`.
+
+```bash
+cd android-apk && ./build.sh
+adb install -r ielts-prep-bd.apk
+adb forward tcp:9223 localabstract:webview_devtools_remote_$(adb shell pidof bd.ielts.prep)
+node scripts/apk-webview-qa.mjs
+```
+
+### Results — 15/15 checks pass
+
+- Demo sign-in, home band card.
+- Community post with cover upload, comment, like and rating.
+- Second-client comment arrives without reload.
+- Reading attempt and band result.
+- Listening audio and speaking recorder UI.
+- Writing response box.
+- Lesson YouTube embed and completion.
+- Map, datepicker booking and cancellation.
+- TensorFlow predictor changes on-device.
+- Progress report saved through the native bridge (`/sdcard/Download/ielts-progress-demo.pdf`, 3.1 KB).
+- Native file picker opens (DocumentsUI focused).
+- AI coach reply with a truthful provider badge.
+- Location control explains the secure-context rule.
+- Logout invalidates the session; live username check.
+- Session survives an app force-stop after the cookie flush.
+
+Secure mode over USB (`adb reverse tcp:8788` + `--es server_url http://localhost:8788`):
+
+- `window.isSecureContext` true, service worker active at `/`, manifest “IELTS Prep BD”.
+- `getUserMedia` and `MediaRecorder` available.
+- Actual capture reaches `AudioRecord`, which this LineageOS GSI rejects with status `-38` (“Could not start audio source”). The permission bridge is correct; the ROM audio source is not. Do not claim the app fails on a working handset.
+- Geolocation reaches the API on a secure origin (a fix depends on the phone's GPS).
+
+The last full 15/15 APK run was captured at `docs/qa/apk/` before the listening/writing content fixes; those two fixes were verified in Chromium at 360 and 390 px. Run the script above to refresh the device pass when the phone reconnects.
 
 ## S3 upload path
 

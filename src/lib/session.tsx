@@ -29,7 +29,7 @@ interface SessionValue {
   register: (input: RegisterInput) => Promise<User>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
-  patchUser: (patch: Partial<Pick<User, 'displayName' | 'bio' | 'city' | 'targetBand' | 'examDate' | 'avatarUrl'>>) => Promise<User>;
+  patchUser: (patch: Partial<Pick<User, 'displayName' | 'bio' | 'city' | 'targetBand' | 'examDate' | 'avatarUrl' | 'email' | 'phone'>>) => Promise<User>;
   requestVerification: (channel: 'email' | 'phone') => Promise<VerificationResult>;
   confirmVerification: (channel: 'email' | 'phone', code: string) => Promise<User>;
   markVerified: (channel: 'email' | 'phone') => void;

@@ -52,11 +52,15 @@ export function createSession(userId: string, userAgent = '') {
   return { id, token, expiresAt };
 }
 
-export function setSessionCookie(res: Response, token: string, expiresAt: number) {
+export function setSessionCookie(req: Request, res: Response, token: string, expiresAt: number) {
+  const forwarded = req.headers['x-forwarded-proto'];
+  const forwardedProto = typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : '';
   res.cookie(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    // Tie the flag to the actual transport: HTTPS keeps Secure, while a LAN
+    // HTTP demo (Android WebView or a phone browser) can still hold a session.
+    secure: req.secure || forwardedProto === 'https',
     expires: new Date(expiresAt),
     path: '/',
   });

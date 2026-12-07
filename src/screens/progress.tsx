@@ -19,6 +19,17 @@ const skillLabels: Record<string, string> = {
   SPEAKING: 'Speaking',
 };
 
+function downloadReport() {
+  const bridge = (window as Window & {
+    AndroidDownload?: { saveReport?: (url: string) => void };
+  }).AndroidDownload;
+  if (bridge?.saveReport) {
+    bridge.saveReport(`${window.location.origin}/api/reports/progress.pdf`);
+    return;
+  }
+  window.location.assign('/api/reports/progress.pdf');
+}
+
 export function ProgressScreen() {
   const navigate = useNavigate();
   const { user } = useSession();
@@ -186,7 +197,10 @@ export function ProgressScreen() {
                     <h2 className="text-[22px] leading-tight text-ink">Progress report</h2>
                     <p className="mt-1 text-sm text-muted">A Crystal-style grouped PDF with bands, attempts and study activity.</p>
                   </div>
-                  <Button onClick={() => window.open('/api/reports/progress.pdf', '_blank', 'noopener,noreferrer')} aria-label="Open progress report PDF">
+                  <Button
+                    onClick={downloadReport}
+                    aria-label="Download progress report PDF"
+                  >
                     Download report
                   </Button>
                 </div>

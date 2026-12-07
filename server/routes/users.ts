@@ -46,6 +46,14 @@ const patchSchema = z.object({
   targetBand: z.coerce.number().min(4).max(9).optional(),
   examDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   avatarUrl: z.string().trim().max(600).nullable().optional(),
+  email: z.string().trim().max(120).optional().refine(
+    (value) => !value || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value),
+    'Enter a valid email address.',
+  ),
+  phone: z.string().trim().max(20).optional().refine(
+    (value) => !value || /^\+?[0-9 ()-]{7,20}$/.test(value),
+    'Enter a valid phone number.',
+  ),
 });
 
 router.patch('/me', requireAuth, (req, res) => {
@@ -61,14 +69,40 @@ router.patch('/me', requireAuth, (req, res) => {
     targetBand: 'target_band',
     examDate: 'exam_date',
     avatarUrl: 'avatar_url',
+    email: 'email',
+    phone: 'phone',
   };
   const updates: string[] = [];
   const values: Array<string | number | null> = [];
+  const current = get<{ email: string | null; phone: string | null }>(
+    'SELECT email, phone FROM users WHERE id = ?', req.user!.id,
+  );
+
   for (const [key, column] of Object.entries(columnMap)) {
-    if (key in parsed.data) {
-      updates.push(`${column} = ?`);
-      values.push(parsed.data[key as keyof typeof parsed.data] as string | number | null);
+    if (!(key in parsed.data)) continue;
+
+    if (key === 'email' || key === 'phone') {
+      const next = String(parsed.data[key] || '').trim() || null;
+      const previous = current?.[key] ?? null;
+      if (next === previous) continue;
+      if (next) {
+        const clash = get<{ id: string }>(
+          `SELECT id FROM users WHERE LOWER(${column}) = LOWER(?) AND id <> ?`,
+          next,
+          req.user!.id,
+        );
+        if (clash) {
+          fail(res, 409, 'ALREADY_IN_USE', `That ${key} is already linked to another account.`);
+          return;
+        }
+      }
+      updates.push(`${column} = ?`, `${key}_verified = 0`);
+      values.push(next);
+      continue;
     }
+
+    updates.push(`${column} = ?`);
+    values.push(parsed.data[key as keyof typeof parsed.data] as string | number | null);
   }
   if (updates.length === 0) {
     res.json({ user: req.user });
@@ -86,6 +120,10 @@ router.patch('/me', requireAuth, (req, res) => {
       targetBand: Number(row.target_band),
       examDate: row.exam_date,
       avatarUrl: row.avatar_url,
+      email: row.email,
+      phone: row.phone,
+      emailVerified: Boolean(row.email_verified),
+      phoneVerified: Boolean(row.phone_verified),
     },
   });
 });

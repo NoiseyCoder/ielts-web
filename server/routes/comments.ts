@@ -20,8 +20,9 @@ export function mapComment(row: Record<string, any>) {
 
 router.get('/:id/comments', optionalAuth, (req, res) => {
   const postId = String(req.params.id);
-  const post = get<{ id: string }>('SELECT id FROM posts WHERE id = ?', postId);
-  if (!post) {
+  const post = get<{ id: string; user_id: string; visibility: string }>(
+    'SELECT id, user_id, visibility FROM posts WHERE id = ?', postId);
+  if (!post || (post.visibility === 'followers' && post.user_id !== req.user?.id)) {
     fail(res, 404, 'NOT_FOUND', 'That post does not exist.');
     return;
   }

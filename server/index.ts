@@ -39,7 +39,10 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, name: 'IELTS Prep BD API', version: '1.0.0' });
 });
 
-app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
+app.use('/uploads', (req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  next();
+}, express.static(UPLOAD_DIR, { maxAge: '7d' }));
 
 app.use('/api/auth', authRoutes);
 app.use('/api/users', usersRoutes);

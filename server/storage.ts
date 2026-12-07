@@ -5,7 +5,14 @@ import { writeFileSync } from 'node:fs';
 import { UPLOAD_DIR, uuid } from './db';
 
 const MAX_BYTES = 8 * 1024 * 1024;
-const IMAGE_OR_PDF = (mime: string) => mime.startsWith('image/') || mime === 'application/pdf';
+const ALLOWED_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'application/pdf',
+]);
+const IMAGE_OR_PDF = (mime: string) => ALLOWED_TYPES.has(mime);
 
 export const upload = multer({
   storage: multer.memoryStorage(),
@@ -32,7 +39,6 @@ const EXT: Record<string, string> = {
   'image/png': '.png',
   'image/webp': '.webp',
   'image/gif': '.gif',
-  'image/svg+xml': '.svg',
   'application/pdf': '.pdf',
 };
 

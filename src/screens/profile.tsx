@@ -5,6 +5,7 @@ import { PageHeader, Screen } from '../components/app/AppShell';
 import { UploadVault } from '../features/profile/UploadVault';
 import { api } from '../lib/api';
 import { formatDate } from '../lib/format';
+import { getSocket } from '../lib/socket';
 import { useSession } from '../lib/session';
 import type { Booking, MeCounts, RatingSummary, UploadItem, User } from '../lib/types';
 
@@ -14,9 +15,11 @@ interface ProfileDraft {
   city: string;
   targetBand: string;
   examDate: string | null;
+  email: string;
+  phone: string;
 }
 
-const emptyDraft: ProfileDraft = { displayName: '', bio: '', city: '', targetBand: '7', examDate: null };
+const emptyDraft: ProfileDraft = { displayName: '', bio: '', city: '', targetBand: '7', examDate: null, email: '', phone: '' };
 
 export function ProfileScreen() {
   const navigate = useNavigate();
@@ -58,6 +61,8 @@ export function ProfileScreen() {
         city: profileData.user.city || '',
         targetBand: String(profileData.user.targetBand),
         examDate: profileData.user.examDate,
+        email: profileData.user.email || '',
+        phone: profileData.user.phone || '',
       });
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'Profile details could not be loaded. Try again.');
@@ -70,6 +75,19 @@ export function ProfileScreen() {
     void loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    if (!user) return;
+    const socket = getSocket();
+    const onRating = (payload: { targetType: string; average: number; count: number }) => {
+      if (payload.targetType !== 'app') return;
+      setRating((current) => current
+        ? { ...current, average: payload.average, count: payload.count }
+        : current);
+    };
+    socket.on('rating:updated', onRating);
+    return () => { socket.off('rating:updated', onRating); };
+  }, [user]);
+
   async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
@@ -81,6 +99,8 @@ export function ProfileScreen() {
         city: draft.city.trim(),
         targetBand: Number(draft.targetBand),
         examDate: draft.examDate,
+        email: draft.email.trim(),
+        phone: draft.phone.trim(),
       });
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'Your profile could not be saved. Try again.');
@@ -192,6 +212,14 @@ export function ProfileScreen() {
               <Field label="Exam date">
                 <DatePicker value={draft.examDate} onChange={(examDate) => setDraft((current) => ({ ...current, examDate }))} ariaLabel="Choose your exam date" />
               </Field>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Email" htmlFor="profile-email" hint={user?.emailVerified ? 'Verified · changing it resets verification.' : 'Used for email verification and sign-in.'}>
+                  <Input id="profile-email" type="email" autoComplete="email" value={draft.email} onChange={(event) => setDraft((current) => ({ ...current, email: event.target.value }))} placeholder="you@example.com" />
+                </Field>
+                <Field label="Phone" htmlFor="profile-phone" hint={user?.phoneVerified ? 'Verified · changing it resets verification.' : 'Use a Bangladeshi mobile number.'}>
+                  <Input id="profile-phone" type="tel" autoComplete="tel" value={draft.phone} onChange={(event) => setDraft((current) => ({ ...current, phone: event.target.value }))} placeholder="+8801XXXXXXXXX" />
+                </Field>
+              </div>
               {saveError ? <p className="text-sm text-danger" role="alert">{saveError}</p> : null}
               <Button type="submit" loading={saving}>Save profile</Button>
             </form>

@@ -43,6 +43,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/auth" element={<AuthGate />} />
+      <Route path="/auth/login" element={<AuthGate />} />
+      <Route path="/auth/register" element={<AuthGate />} />
       <Route path="/auth/verify" element={<RequireUser><VerifyScreen /></RequireUser>} />
       <Route path="/onboarding" element={<RequireUser><OnboardingScreen /></RequireUser>} />
       <Route element={<RequireUser><AppShell /></RequireUser>}>

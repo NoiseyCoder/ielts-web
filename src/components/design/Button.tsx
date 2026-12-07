@@ -16,6 +16,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   href?: string;
   target?: string;
   rel?: string;
+  download?: string | boolean;
 }
 
 const variants: Record<Variant, string> = {
@@ -46,6 +47,7 @@ export function Button({
   href,
   target,
   rel,
+  download,
   ...props
 }: ButtonProps) {
   const classes = cn(
@@ -62,6 +64,7 @@ export function Button({
         href={href}
         target={target}
         rel={rel}
+        download={download}
         className={classes}
         aria-disabled={disabled || loading || undefined}
         {...(props as AnchorHTMLAttributes<HTMLAnchorElement>)}

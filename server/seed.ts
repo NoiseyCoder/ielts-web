@@ -16,6 +16,45 @@ function futureDate(days: number) {
   return date.toISOString().slice(0, 10);
 }
 
+export const listeningPayload = {
+  transcript:
+    'Good morning. The campus housing office is now open in the Student Services building. Applications for the autumn term close on the fifteenth of August. Rooms are available in three residences: Riverside, Hilltop and Central. Riverside is the quietest, Hilltop has the largest kitchens, and Central is closest to the library. The deposit is two hundred pounds and is refundable. If you need an accessible room, please speak to the housing adviser before you apply.',
+  questions: [
+    { id: 'q1', type: 'fill', prompt: 'Applications close on the ______ of August.', answer: 'fifteenth' },
+    { id: 'q2', type: 'mcq', prompt: 'Which residence is closest to the library?', options: ['Riverside', 'Hilltop', 'Central', 'None of them'], answer: 'C' },
+    { id: 'q3', type: 'fill', prompt: 'The deposit is ______ pounds.', answer: 'two hundred' },
+    { id: 'q4', type: 'tfng', prompt: 'The deposit is non-refundable.', answer: 'FALSE' },
+  ],
+};
+
+export const museumPayload = {
+  transcript:
+    'Welcome to the Riverside Museum, and thank you for joining this afternoon\'s guided tour. Before we set off, a few practical points. The tour lasts about fifty minutes and finishes in the sculpture hall, where tea and coffee will be served. Photography is allowed everywhere except the temporary exhibition on the first floor, where flash can damage the textiles. If you need to leave early, please use the side door beside the gift shop rather than the main entrance. We will begin in the east gallery with our oldest collection of maps, then move upstairs to the ceramics. I should mention that the lift is out of service today, so the stairs are the only route to the upper floor. Finally, please keep your ticket visible, as staff may ask to see it. Right, let\'s start.',
+  questions: [
+    { id: 'q1', type: 'fill', prompt: 'The guided tour lasts about ______ minutes.', answer: 'fifty' },
+    { id: 'q2', type: 'mcq', prompt: 'Where does the tour finish?', options: ['In the east gallery', 'In the sculpture hall', 'In the gift shop', 'On the first floor'], answer: 'B' },
+    { id: 'q3', type: 'tfng', prompt: 'Visitors may use flash photography in the temporary exhibition.', answer: 'FALSE' },
+    { id: 'q4', type: 'fill', prompt: 'The lift is out of service, so the only route upstairs is the ______.', answer: 'stairs' },
+  ],
+};
+
+export const writingEnergyPayload = {
+  taskType: 'Task 1',
+  prompt: 'The chart shows average household energy use in Bangladesh by category in 2015 and 2025. Summarise the information and make comparisons where relevant.',
+  minWords: 150,
+  chart: 'bar',
+  chartData: {
+    title: 'Average household energy use (kWh per household)',
+    caption: 'Average household energy use in Bangladesh by category, 2015 and 2025',
+    unit: 'kWh',
+    categories: ['Electricity', 'Cooking gas', 'Transport', 'Other'],
+    series: [
+      { label: '2015', values: [420, 180, 260, 120] },
+      { label: '2025', values: [640, 240, 190, 150] },
+    ],
+  },
+};
+
 const YOU_TUBE_IDS = ['H14bBuluwB8', '8KkKuTCFvzI', 'iCvmsMzlF7o', 'RcGyVTAoXEU', 'Ks-_Mh1QhMc', '5MgBikgcWnY'];
 
 export function seed(force = false) {
@@ -77,22 +116,12 @@ export function seed(force = false) {
       { id: 'q4', type: 'fill', prompt: 'Cities that measure use rather than ______ tend to spend better.', answer: 'acreage' },
     ],
   };
-  const listeningPayload = {
-    transcript:
-      'Good morning. The campus housing office is now open in the Student Services building. Applications for the autumn term close on the fifteenth of August. Rooms are available in three residences: Riverside, Hilltop and Central. Riverside is the quietest, Hilltop has the largest kitchens, and Central is closest to the library. The deposit is two hundred pounds and is refundable. If you need an accessible room, please speak to the housing adviser before you apply.',
-    questions: [
-      { id: 'q1', type: 'fill', prompt: 'Applications close on the ______ of August.', answer: 'fifteenth' },
-      { id: 'q2', type: 'mcq', prompt: 'Which residence is closest to the library?', options: ['Riverside', 'Hilltop', 'Central', 'None of them'], answer: 'C' },
-      { id: 'q3', type: 'fill', prompt: 'The deposit is ______ pounds.', answer: 'two hundred' },
-      { id: 'q4', type: 'tfng', prompt: 'The deposit is non-refundable.', answer: 'FALSE' },
-    ],
-  };
   const tests = [
     ['READING', 'Urban Green Spaces', 'Academic Reading · Passage 1', 'Medium', 20, readingPayload, null, null],
     ['READING', 'The Paper Trail', 'Academic Reading · Passage 2', 'Hard', 20, { ...readingPayload, passage: readingPayload.passage.replace('Urban green spaces', 'Paper records') }, null, null],
-    ['LISTENING', 'Campus Housing', 'Listening · Section 1', 'Easy', 10, listeningPayload, 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3', null],
-    ['LISTENING', 'Museum Tour', 'Listening · Section 2', 'Medium', 10, listeningPayload, 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3', null],
-    ['WRITING', 'Household Energy Use', 'Writing · Task 1', 'Medium', 20, { taskType: 'Task 1', prompt: 'The chart shows average household energy use in Bangladesh by category in 2015 and 2025. Summarise the information and make comparisons where relevant.', minWords: 150, chart: 'bar' }, null, null],
+    ['LISTENING', 'Campus Housing', 'Listening · Section 1', 'Easy', 10, listeningPayload, '/audio/campus-housing.mp3', null],
+    ['LISTENING', 'Museum Tour', 'Listening · Section 2', 'Medium', 10, museumPayload, '/audio/museum-tour.mp3', null],
+    ['WRITING', 'Household Energy Use', 'Writing · Task 1', 'Medium', 20, writingEnergyPayload, null, null],
     ['WRITING', 'Remote Work and Cities', 'Writing · Task 2', 'Hard', 40, { taskType: 'Task 2', prompt: 'Some people believe remote work will make city centres less important. To what extent do you agree or disagree?', minWords: 250 }, null, null],
     ['SPEAKING', 'A skill you learned recently', 'Speaking · Part 2', 'Medium', 4, { part: 2, cueCard: 'Describe a skill you learned recently.', bullets: ['what the skill is', 'how you learned it', 'why it mattered'], prepSeconds: 60, speakSeconds: 120 }, null, null],
     ['SPEAKING', 'Technology and learning', 'Speaking · Part 3', 'Hard', 6, { part: 3, prompts: ['How has technology changed the way people learn?', 'Should schools teach students how to use AI tools?', 'What skills will matter most in ten years?'], prepSeconds: 15, speakSeconds: 180 }, null, null],

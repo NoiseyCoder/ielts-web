@@ -553,14 +553,7 @@ export function AuthScreen() {
             </Card>
 
             <div className="mt-5 space-y-2 text-center text-[12px] text-muted">
-              <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-                <Link to="/auth/verify" className="inline-flex min-h-11 items-center font-semibold text-indigo underline underline-offset-4">
-                  Verify a code
-                </Link>
-                <Link to="/onboarding" className="inline-flex min-h-11 items-center font-semibold text-indigo underline underline-offset-4">
-                  Set your target
-                </Link>
-              </p>
+              <p>Verification and onboarding open after you sign in.</p>
               <p>Demo accounts run on this device only.</p>
             </div>
           </div>

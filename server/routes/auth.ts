@@ -62,7 +62,7 @@ router.post('/register', rateLimit(5, 60 * 60 * 1000), (req, res) => {
     now(),
   );
   const { token, expiresAt } = createSession(id, req.headers['user-agent'] || '');
-  setSessionCookie(res, token, expiresAt);
+  setSessionCookie(req, res, token, expiresAt);
   res.status(201).json({ user: publicUser(get('SELECT * FROM users WHERE id = ?', id)!) });
 });
 
@@ -88,7 +88,7 @@ router.post('/login', rateLimit(10, 60 * 1000), (req, res) => {
     return;
   }
   const { token, expiresAt } = createSession(row.id, req.headers['user-agent'] || '');
-  setSessionCookie(res, token, expiresAt);
+  setSessionCookie(req, res, token, expiresAt);
   res.json({ user: publicUser(row) });
 });
 
@@ -146,17 +146,20 @@ router.post('/verify/request', requireAuth, rateLimit(3, 10 * 60 * 1000, (req) =
   if (channel === 'email') {
     const result = await sendVerificationEmail(destination, code);
     previewUrl = result.previewUrl;
+    demo = result.demo;
   } else {
     const result = await sendVerificationSms(destination, code);
     demo = result.demo;
   }
-  const dev = process.env.NODE_ENV !== 'production';
+  // Show the code whenever delivery is a local demo path (Ethereal / JSON mail /
+  // no Twilio), even under NODE_ENV=production. Real SMTP or Twilio keeps it hidden.
+  const showCode = process.env.NODE_ENV !== 'production' || demo || Boolean(previewUrl);
   res.json({
     sent: true,
     destination,
     channel,
     expiresAt,
-    ...(dev ? { devCode: code, previewUrl, demo } : {}),
+    ...(showCode ? { devCode: code, previewUrl, demo } : { demo: false }),
   });
 });
 

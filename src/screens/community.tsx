@@ -120,7 +120,7 @@ function Composer({ onCreated, online }: { onCreated: (post: Post) => void; onli
     try {
       let coverUrl: string | undefined;
       if (file) {
-        const upload = await api.upload<{ id: string; url: string; provider: string }>(file);
+        const { upload } = await api.upload<{ upload: { id: string; url: string; provider: string } }>(file);
         coverUrl = upload.url;
       }
       const result = await api.post<{ post: Post }>('/api/posts', {
@@ -179,10 +179,9 @@ function Composer({ onCreated, online }: { onCreated: (post: Post) => void; onli
             </Select>
           </Field>
         </div>
-        <Field label="Visibility" htmlFor={visibilityId} hint="Followers-only posts are not shown in the public feed.">
+        <Field label="Visibility" htmlFor={visibilityId} hint="Public posts appear in the community feed.">
           <Select id={visibilityId} value={visibility} onChange={(event) => setVisibility(event.target.value)}>
             <option value="public">Public</option>
-            <option value="followers">Followers</option>
           </Select>
         </Field>
         {preview ? (
@@ -296,8 +295,36 @@ export function CommunityScreen() {
       }
       setFeed((current) => current ? prependPost(current, post, pageSize) : current);
     };
+    const onReactionUpdated = ({ targetType, targetId, likes, dislikes }: {
+      targetType: string; targetId: string; likes: number; dislikes: number;
+    }) => {
+      if (targetType !== 'post') return;
+      updatePost(targetId, { likeCount: likes, dislikeCount: dislikes });
+    };
+    const onRatingUpdated = ({ targetType, targetId, average, count }: {
+      targetType: string; targetId: string; average: number; count: number;
+    }) => {
+      if (targetType !== 'post') return;
+      updatePost(targetId, { ratingAverage: average, ratingCount: count });
+    };
+    const onCommentCreated = ({ postId }: { postId: string }) => {
+      setFeed((current) => current ? {
+        ...current,
+        items: current.items.map((post) => post.id === postId
+          ? { ...post, commentCount: post.commentCount + 1 }
+          : post),
+      } : current);
+    };
     socket.on('post:created', onPostCreated);
-    return () => { socket.off('post:created', onPostCreated); };
+    socket.on('reaction:updated', onReactionUpdated);
+    socket.on('rating:updated', onRatingUpdated);
+    socket.on('comment:created', onCommentCreated);
+    return () => {
+      socket.off('post:created', onPostCreated);
+      socket.off('reaction:updated', onReactionUpdated);
+      socket.off('rating:updated', onRatingUpdated);
+      socket.off('comment:created', onCommentCreated);
+    };
   }, [user, page, category, skill, q]);
 
   const changeFilter = (key: 'category' | 'skill', value: string) => {

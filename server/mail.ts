@@ -2,6 +2,7 @@ import nodemailer, { type Transporter } from 'nodemailer';
 
 let transporter: Transporter | null = null;
 let testAccount = false;
+let jsonFallback = false;
 
 async function getTransporter(): Promise<Transporter> {
   if (transporter) return transporter;
@@ -14,14 +15,20 @@ async function getTransporter(): Promise<Transporter> {
     });
     return transporter;
   }
-  const account = await nodemailer.createTestAccount();
-  testAccount = true;
-  transporter = nodemailer.createTransport({
-    host: account.smtp.host,
-    port: account.smtp.port,
-    secure: account.smtp.secure,
-    auth: { user: account.user, pass: account.pass },
-  });
+  try {
+    const account = await nodemailer.createTestAccount();
+    testAccount = true;
+    transporter = nodemailer.createTransport({
+      host: account.smtp.host,
+      port: account.smtp.port,
+      secure: account.smtp.secure,
+      auth: { user: account.user, pass: account.pass },
+    });
+  } catch (error) {
+    console.warn('Ethereal unavailable; using a local JSON mail transport for the demo.', error);
+    jsonFallback = true;
+    transporter = nodemailer.createTransport({ jsonTransport: true });
+  }
   return transporter;
 }
 
@@ -29,7 +36,7 @@ export function sixDigitCode(): string {
   return String(Math.floor(Math.random() * 1_000_000)).padStart(6, '0');
 }
 
-export async function sendVerificationEmail(to: string, code: string): Promise<{ previewUrl?: string }> {
+export async function sendVerificationEmail(to: string, code: string): Promise<{ previewUrl?: string; demo: boolean }> {
   const transport = await getTransporter();
   const info = await transport.sendMail({
     from: '"IELTS Prep BD" <no-reply@ielts.bd>',
@@ -46,7 +53,10 @@ export async function sendVerificationEmail(to: string, code: string): Promise<{
       </div>`,
   });
   const preview = testAccount ? nodemailer.getTestMessageUrl(info) : false;
-  return { previewUrl: typeof preview === 'string' ? preview : undefined };
+  return {
+    previewUrl: typeof preview === 'string' ? preview : undefined,
+    demo: testAccount || jsonFallback,
+  };
 }
 
 export async function sendVerificationSms(to: string, code: string): Promise<{ sent: boolean; demo: boolean }> {

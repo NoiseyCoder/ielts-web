@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Mic, Square } from 'lucide-react';
 import { Badge, BandScale, Button, Card, ErrorState, Input, Modal, Paper, ProgressBar, ScoreStamp, SkeletonCard, Textarea } from '../../components/design';
@@ -9,12 +9,16 @@ import type { Attempt, PracticeTest } from '../../lib/types';
 
 type PracticeKind = 'READING' | 'LISTENING' | 'WRITING' | 'SPEAKING';
 type Question = { id?: string; type?: string; prompt?: string; question?: string; options?: unknown[]; answer?: unknown };
+type ChartSeries = { label?: string; values?: Array<number | string> };
+type ChartData = { title?: string; caption?: string; unit?: string; categories?: string[]; series?: ChartSeries[] };
 type TestPayload = Record<string, unknown> & {
   passage?: string;
   transcript?: string;
   prompt?: string;
   taskType?: string;
   minWords?: number;
+  chart?: string;
+  chartData?: ChartData;
   cueCard?: string;
   bullets?: string[];
   prompts?: string[];
@@ -278,6 +282,16 @@ export function PracticePlayer() {
             </section>
           ) : null}
 
+          {kind === 'LISTENING' && payload.transcript ? (
+            <section className="mt-7">
+              <h2 className="mb-3 font-display text-[24px] text-ink">Transcript</h2>
+              <Card className="p-4 sm:p-5">
+                <p className="whitespace-pre-wrap text-[14px] leading-7 text-ink">{payload.transcript}</p>
+              </Card>
+              <p className="mt-2 text-[12px] text-muted">The transcript is shown after submission so you can check your answers against the recording.</p>
+            </section>
+          ) : null}
+
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={exit}>Back to practice</Button>
             <Button onClick={retry}>Try again</Button>
@@ -312,6 +326,7 @@ export function PracticePlayer() {
                   <Badge>{String(payload.taskType || 'Writing task')}</Badge>
                   <h1 className="mt-4 font-display text-[26px] leading-tight text-ink">Task prompt</h1>
                   <p className="mt-3 whitespace-pre-wrap font-display text-[18px] leading-[1.6] text-ink">{payload.prompt || test.subtitle}</p>
+                  {payload.chart === 'bar' && payload.chartData ? <BarChart data={payload.chartData} /> : null}
                 </Paper>
                 <section>
                   <label htmlFor="writing-response" className="mb-2 block text-sm font-semibold text-ink">Your response</label>
@@ -358,6 +373,66 @@ export function PracticePlayer() {
         <p className="text-sm text-muted">You have answered {answeredCount} item{answeredCount === 1 ? '' : 's'} so far.</p>
       </Modal>
     </div>
+  );
+}
+
+function BarChart({ data }: { data: ChartData }) {
+  const titleId = useId();
+  const descId = useId();
+  const categories = (data.categories || []).map(String);
+  const series = (data.series || []).slice(0, 4).map((entry, index) => ({
+    label: String(entry.label ?? `Series ${index + 1}`),
+    values: categories.map((_, categoryIndex) => Number(entry.values?.[categoryIndex]) || 0),
+  }));
+  if (!categories.length || !series.length) return null;
+  const unit = data.unit ? String(data.unit) : '';
+  const max = Math.max(1, ...series.flatMap((entry) => entry.values));
+  const colors = ['var(--color-indigo)', 'var(--color-marigold)', 'var(--color-forest)', 'var(--color-info)'];
+  const width = 300;
+  const labelWidth = 70;
+  const plotWidth = 178;
+  const rowHeight = 36;
+  const barHeight = 11;
+  const height = categories.length * rowHeight + 4;
+  const description = `Grouped bar chart. ${categories
+    .map((category, categoryIndex) => `${category}: ${series.map((entry) => `${entry.label} ${entry.values[categoryIndex]}${unit ? ` ${unit}` : ''}`).join(', ')}.`)
+    .join(' ')}`;
+  return (
+    <figure className="mt-5 border-t border-rule pt-4">
+      <figcaption className="text-[12px] font-semibold text-ink">{data.title || 'Chart'}</figcaption>
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5" aria-hidden="true">
+        {series.map((entry, index) => (
+          <span key={entry.label} className="inline-flex items-center gap-1.5 text-[11px] text-muted">
+            <span className="h-2.5 w-2.5 rounded-sm" style={{ background: colors[index % colors.length] }} />
+            {entry.label}
+          </span>
+        ))}
+      </div>
+      <svg viewBox={`0 0 ${width} ${height}`} className="mt-2 h-auto w-full" role="img" aria-labelledby={`${titleId} ${descId}`}>
+        <title id={titleId}>{data.title || 'Grouped bar chart'}</title>
+        <desc id={descId}>{description}</desc>
+        {categories.map((category, categoryIndex) => {
+          const top = 4 + categoryIndex * rowHeight;
+          return (
+            <g key={category}>
+              <text x={0} y={top + barHeight + 2} fontSize="10.5" fill="var(--color-ink)">{category}</text>
+              {series.map((entry, seriesIndex) => {
+                const value = entry.values[categoryIndex];
+                const barWidth = Math.max(2, (value / max) * plotWidth);
+                const y = top + seriesIndex * (barHeight + 3);
+                return (
+                  <g key={entry.label}>
+                    <rect x={labelWidth} y={y} width={barWidth} height={barHeight} rx={2} fill={colors[seriesIndex % colors.length]} />
+                    <text x={labelWidth + barWidth + 4} y={y + barHeight - 2} fontSize="9.5" fill="var(--color-muted)">{value}{unit ? ` ${unit}` : ''}</text>
+                  </g>
+                );
+              })}
+            </g>
+          );
+        })}
+      </svg>
+      <p className="mt-2 text-[11px] leading-5 text-muted">{data.caption || `${data.title || 'Chart'}${unit ? ` (${unit})` : ''}`}</p>
+    </figure>
   );
 }
 
@@ -415,6 +490,10 @@ function VoiceRecorder({ maxSeconds }: { maxSeconds: number }) {
 
   const start = async () => {
     setError('');
+    if (!window.isSecureContext) {
+      setError('Voice recording needs a secure connection (HTTPS or localhost). You can still complete the speaking test.');
+      return;
+    }
     if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       setError('Voice recording is not supported in this browser. You can still complete the speaking test.');
       return;

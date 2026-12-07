@@ -144,7 +144,7 @@ export function PracticeCatalog() {
             <Pagination page={data.page} totalPages={data.totalPages} onChange={changePage} className="mt-5" />
           </>
         ) : (
-          <EmptyState title="No tests in this filter" description="Try another skill or difficulty to find a practice test." action={<Button variant="secondary" onClick={() => { changeSkill('all'); changeDifficulty('all'); }}>Clear filters</Button>} />
+          <EmptyState title="No tests in this filter" description="Try another skill or difficulty to find a practice test." action={<Button variant="secondary" onClick={() => { setSearchParams((current) => { const next = new URLSearchParams(current); next.delete('skill'); next.delete('difficulty'); next.delete('page'); return next; }); }}>Clear filters</Button>} />
         )}
       </section>
 
