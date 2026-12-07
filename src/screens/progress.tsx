@@ -184,7 +184,7 @@ export function ProgressScreen() {
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <h2 className="text-[22px] leading-tight text-ink">Progress report</h2>
-                    <p className="mt-1 text-sm text-muted">A printable summary of your bands and recent attempts.</p>
+                    <p className="mt-1 text-sm text-muted">A Crystal-style grouped PDF with bands, attempts and study activity.</p>
                   </div>
                   <Button onClick={() => window.open('/api/reports/progress.pdf', '_blank', 'noopener,noreferrer')} aria-label="Open progress report PDF">
                     Download report

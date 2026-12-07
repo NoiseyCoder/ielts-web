@@ -23,7 +23,7 @@ Every row must have a route, an API/socket path, and a demo step. A row is only 
 | 17 | Git + Vite | Branch `web-rubric-23`, Vite build, npm scripts, GitHub Actions | `npm run build` | Show `git log`, `vite build` output, CI file |
 | 18 | GraphQL | GraphQL Yoga at `/graphql` | `/graphql` | Run a query for lessons and stats in the GraphiQL page |
 | 19 | REST | Express routers under `/api` | All feature APIs | Show network tab or `/api/health` |
-| 20 | Crystal Report equivalent | PDFKit progress report with tables and bar chart | `GET /api/reports/progress.pdf` | Download and open the PDF |
+| 20 | Crystal-style report (PDFKit; SAP Crystal Reports is Windows-only) | PDFKit progress report with grouped tables, per-skill bars and activity counts | `GET /api/reports/progress.pdf` | Download and open the PDF |
 | 21 | Modern framework | React 19 + Vite + TypeScript PWA | `/` | Install to home screen |
 | 22 | Docker/CI | Multi-stage Dockerfile, compose, `.github/workflows/web-ci.yml` | repo | Show CI workflow; local demo via npm |
 | 23 | Generative AI | AI coach adapter: Gemini if key, free LLM fallback, offline fallback | `/coach`; `POST /api/ai/coach` | Ask for a 7-day study plan; receive generated answer |

@@ -226,7 +226,7 @@ export function HomeScreen() {
                 overline="Live from the community"
                 title="Notes from other candidates"
                 action={
-                  <Link to="/community" className="inline-flex items-center gap-1 text-[13px] font-semibold text-indigo">
+                  <Link to="/community" className="inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-indigo">
                     Open feed <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 }

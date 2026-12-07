@@ -14,3 +14,6 @@ app/google-services.json
 data/
 .lean/
 dist/
+
+# Instructor brief (kept local, not part of the app)
+Mobile Apps.pdf

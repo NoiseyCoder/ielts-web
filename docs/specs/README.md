@@ -18,6 +18,7 @@
 | `07-screens.md` | Per-route layout, states and GSAP moment |
 | `08-qa-demo.md` | Acceptance matrix, device protocol, 10-minute demo script |
 | `09-agent-workflow.md` | Model routing, file ownership, context packs, done gates |
+| `10-instructor-brief.md` | Deltas against `Mobile Apps.pdf`, defense notes, item 24 TBD |
 
 ## How an agent consumes a spec
 
@@ -54,4 +55,6 @@ npm run smoke:realtime # two-client Socket.IO check
 npm run smoke:rubric   # ML, ratings, pagination, media, maps, PDFs
 npm run check:pwa      # against a preview server on :4173
 npm run shots          # screenshots to /tmp/opencode/ui
+npm run qa:device      # real phone via adb reverse + CDP
+npm run qa:device:details
 ```

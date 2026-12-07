@@ -78,7 +78,10 @@ export function UploadVault({ items, onUploaded, onUseAvatar }: {
                   )}
                 </a>
                 <div className="flex items-center justify-between gap-2 p-2.5">
-                  <span className="min-w-0 truncate text-xs text-muted">{item.fileName}</span>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs text-muted">{item.fileName}</p>
+                    <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-muted">{item.provider === 'local' ? 'Local disk' : item.provider === 's3' ? 'S3 storage' : 'Cloudinary'}</p>
+                  </div>
                   {image ? (
                     <button type="button" onClick={() => onUseAvatar(item.url)} className="min-h-11 shrink-0 rounded-field px-2 text-xs font-semibold text-indigo underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo">
                       Use avatar

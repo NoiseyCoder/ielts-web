@@ -86,7 +86,7 @@ export function CoachScreen() {
               <p className="mt-2 max-w-md text-sm text-muted">Ask about IELTS practice, or start with one of these prompts.</p>
               <div className="mt-5 flex flex-wrap justify-center gap-2">
                 {suggestions.map((suggestion) => (
-                  <Pill key={suggestion} onClick={() => void sendMessage(suggestion)} disabled={sending} className="h-auto min-h-10 whitespace-normal py-2 text-left">
+                  <Pill key={suggestion} onClick={() => void sendMessage(suggestion)} disabled={sending} className="h-auto min-h-11 whitespace-normal py-2.5 text-left">
                     {suggestion}
                   </Pill>
                 ))}
