@@ -289,7 +289,12 @@ public class MainActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-        settings.setUserAgentString(settings.getUserAgentString() + " IELTSApp/1.0");
+        // Google sign-in refuses to render inside a WebView UA. Present a
+        // Chrome-like UA so the account chooser works inside this shell.
+        String userAgent = settings.getUserAgentString()
+                .replace("; wv", "")
+                .replace("Version/4.0 ", "");
+        settings.setUserAgentString(userAgent + " IELTSApp/1.0");
 
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
@@ -394,9 +399,15 @@ public class MainActivity extends Activity {
         if ("http".equals(scheme) || "https".equals(scheme)) {
             String appHost = Uri.parse(serverUrl()).getHost();
             String host = uri.getHost();
+            // Firebase auth must stay inside the WebView: a popup handed to an
+            // external browser cannot post its result back to this app.
             if (host != null && (host.equals(appHost)
                     || host.equals("localhost")
-                    || host.equals("127.0.0.1"))) {
+                    || host.equals("127.0.0.1")
+                    || host.equals("accounts.google.com")
+                    || host.endsWith(".google.com")
+                    || host.endsWith(".gstatic.com")
+                    || host.endsWith(".firebaseapp.com"))) {
                 return false;
             }
             openExternally(uri);

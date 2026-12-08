@@ -6,6 +6,7 @@ import { AuthScreen, OnboardingScreen, VerifyScreen } from './screens/auth';
 import { CenterDetailScreen, CentersScreen } from './screens/centers';
 import { CoachScreen } from './screens/coach';
 import { CommunityScreen, PostDetailScreen } from './screens/community';
+import { GoogleReturnScreen } from './screens/google-return';
 import { HomeScreen } from './screens/home';
 import { LearnScreen, LessonScreen } from './screens/learn';
 import { NotFoundScreen } from './screens/not-found';
@@ -45,6 +46,7 @@ export default function App() {
       <Route path="/auth" element={<AuthGate />} />
       <Route path="/auth/login" element={<AuthGate />} />
       <Route path="/auth/register" element={<AuthGate />} />
+      <Route path="/auth/google/return" element={<GoogleReturnScreen />} />
       <Route path="/auth/verify" element={<RequireUser><VerifyScreen /></RequireUser>} />
       <Route path="/onboarding" element={<RequireUser><OnboardingScreen /></RequireUser>} />
       <Route element={<RequireUser><AppShell /></RequireUser>}>

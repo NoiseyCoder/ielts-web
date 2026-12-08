@@ -1,4 +1,6 @@
+import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { z } from 'zod';
 import {
   clearSessionCookie,
@@ -90,6 +92,78 @@ router.post('/login', rateLimit(10, 60 * 1000), (req, res) => {
   const { token, expiresAt } = createSession(row.id, req.headers['user-agent'] || '');
   setSessionCookie(req, res, token, expiresAt);
   res.json({ user: publicUser(row) });
+});
+
+// Google sign-in: the Firebase Web SDK returns an ID token in the browser.
+// Verify it against Google's public keys using only the public project id --
+// no service account or client secret is needed for ID-token verification.
+const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'ielts-web-f1283';
+const firebaseJwks = createRemoteJWKSet(
+  new URL(
+    process.env.FIREBASE_JWKS_URL ||
+      'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com',
+  ),
+);
+const googleSchema = z.object({ idToken: z.string().min(20, 'Google did not return a sign-in token.') });
+
+router.post('/google', rateLimit(10, 60 * 1000), async (req, res) => {
+  const parsed = googleSchema.safeParse(req.body);
+  if (!parsed.success) {
+    validationError(res, parsed.error.issues[0]?.message || 'Google sign-in failed.');
+    return;
+  }
+  try {
+    const { payload } = await jwtVerify(parsed.data.idToken, firebaseJwks, {
+      issuer: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`,
+      audience: FIREBASE_PROJECT_ID,
+    });
+    const claims = payload as Record<string, unknown>;
+    const provider = claims.firebase && typeof claims.firebase === 'object'
+      ? (claims.firebase as Record<string, unknown>).sign_in_provider
+      : undefined;
+    if (provider !== 'google.com') {
+      fail(res, 401, 'INVALID_GOOGLE_TOKEN', 'Please sign in with a Google account.');
+      return;
+    }
+    if (claims.email_verified !== true || typeof claims.email !== 'string' || !claims.email) {
+      fail(res, 401, 'EMAIL_NOT_VERIFIED', 'Your Google email must be verified before signing in.');
+      return;
+    }
+    const email = claims.email.toLowerCase();
+    let row = get('SELECT * FROM users WHERE LOWER(email) = LOWER(?)', email);
+    if (!row) {
+      const base = email.split('@')[0].replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+      const seed = base.length >= 3 ? base.slice(0, 17) : `user${base}`;
+      let username = seed;
+      let suffix = 1;
+      while (get('SELECT id FROM users WHERE LOWER(username) = LOWER(?)', username)) {
+        username = `${seed.slice(0, 16)}${suffix++}`;
+      }
+      const id = uuid();
+      const displayName = String(claims.name || email.split('@')[0]).slice(0, 60) || 'IELTS Learner';
+      run(
+        `INSERT INTO users (id, username, email, phone, password_hash, display_name, avatar_url, email_verified, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+        id,
+        username,
+        email,
+        null,
+        hashPassword(randomBytes(24).toString('hex')),
+        displayName,
+        typeof claims.picture === 'string' ? claims.picture : null,
+        now(),
+      );
+      row = get('SELECT * FROM users WHERE id = ?', id)!;
+    } else if (!row.email_verified) {
+      run('UPDATE users SET email_verified = 1 WHERE id = ?', row.id);
+      row = get('SELECT * FROM users WHERE id = ?', row.id)!;
+    }
+    const { token, expiresAt } = createSession(row.id, req.headers['user-agent'] || '');
+    setSessionCookie(req, res, token, expiresAt);
+    res.json({ user: publicUser(row) });
+  } catch {
+    fail(res, 401, 'INVALID_GOOGLE_TOKEN', 'Google sign-in could not be verified. Please try again.');
+  }
 });
 
 router.post('/logout', requireAuth, (req, res) => {

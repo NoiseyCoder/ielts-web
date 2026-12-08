@@ -21,6 +21,8 @@ Open `http://localhost:3000`.
 
 The sign-in screen also has one-tap demo buttons. No external account is required: AI, uploads, email and SMS all have local fallbacks.
 
+**Google sign-in.** Both auth tabs have *Continue with Google*. The Firebase Web SDK opens Google's account picker and returns a Firebase ID token; `POST /api/auth/google` verifies it against Google's public keys (project id only — no service account or client secret) and issues the same httpOnly session cookie as password login. New Google emails get an account with a derived username; existing emails are linked. Firebase settings are in `.env.example`. Google must authorise the origin: `localhost` works by default; add `192.168.0.230` (or your LAN IP) to Firebase **Authorized domains** for LAN demo. In the browser the SDK uses a popup. The Android WebView shell instead whitelists Google/Firebase auth hosts, presents a Chrome-like user agent, and uses Firebase `signInWithRedirect`; the result returns to `/auth/google/return`, which exchanges the ID token for the normal session cookie. The Google email-entry page was verified rendering inside the WebView on a Moto G7 Power; completing it needs a real Google account. If the flow is abandoned, the auth controls re-enable after a 45-second timeout. Email/password and one-tap demo always work in the APK.
+
 ### Android APK
 
 `android-apk/` is a small native WebView shell around the same PWA. It adds the file picker, microphone/location prompts, cookie-aware downloads and back navigation that a browser tab normally provides. Build it with the Android SDK tools; no Gradle or Android Studio is required:

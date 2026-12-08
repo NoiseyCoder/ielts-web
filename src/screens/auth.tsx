@@ -97,7 +97,26 @@ function describeError(error: unknown) {
     if (error.status === 429) return `${error.message} Give it a moment, then try again.`;
     return error.message;
   }
+  const code = (error as { code?: unknown } | null)?.code;
+  if (typeof code === 'string' && code.startsWith('auth/')) {
+    if (code === 'auth/popup-closed-by-user') return 'Google sign-in was cancelled.';
+    if (code === 'auth/popup-blocked' || code === 'auth/unauthorized-domain') {
+      return 'Google sign-in needs a browser window. Open the app in Chrome and try again.';
+    }
+    return 'Google sign-in failed. Please try again.';
+  }
   return 'Something went wrong. Check your connection and try again.';
+}
+
+function GoogleMark() {
+  return (
+    <svg aria-hidden viewBox="0 0 18 18" className="h-4 w-4">
+      <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62Z" />
+      <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.81.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H1.04v2.34A9 9 0 0 0 9 18Z" />
+      <path fill="#FBBC05" d="M3.97 10.72a5.4 5.4 0 0 1 0-3.44V5.94H1.04a9 9 0 0 0 0 8.12l2.93-2.34Z" />
+      <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.47.89 11.43 0 9 0A9 9 0 0 0 1.04 5.94l2.93 2.34C4.68 5.16 6.66 3.58 9 3.58Z" />
+    </svg>
+  );
 }
 
 function Wordmark() {
@@ -185,7 +204,7 @@ export function AuthScreen() {
   const [searchParams] = useSearchParams();
   const requestedNext = searchParams.get('next');
   const nextPath = requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//') ? requestedNext : '/';
-  const { login, register } = useSession();
+  const { login, register, googleSignIn } = useSession();
 
   const [tab, setTab] = useState<AuthTab>(() =>
     location.pathname.includes('/register') ? 'register' : 'login',
@@ -256,6 +275,20 @@ export function AuthScreen() {
     }
   }
 
+  async function continueWithGoogle() {
+    if (busy) return;
+    setError(null);
+    setBusy('google');
+    try {
+      await googleSignIn();
+      navigate(nextPath || '/', { replace: true });
+    } catch (caught) {
+      setError(describeError(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   function validateRegister() {
     const next: Record<string, string> = {};
     if (form.displayName.trim().length < 2) next.displayName = 'Enter your name (at least 2 characters).';
@@ -308,6 +341,22 @@ export function AuthScreen() {
     }
   }
 
+  const googleButton = (
+    <Button
+      type="button"
+      variant="secondary"
+      full
+      size="lg"
+      className="gap-2"
+      loading={busy === 'google'}
+      disabled={busy !== null}
+      onClick={() => void continueWithGoogle()}
+    >
+      <GoogleMark />
+      Continue with Google
+    </Button>
+  );
+
   const loginForm = (
     <form onSubmit={submitLogin} className="space-y-4" noValidate>
       {error ? <InlineError>{error}</InlineError> : null}
@@ -344,6 +393,7 @@ export function AuthScreen() {
       <Button type="submit" full size="lg" loading={busy === 'login'} disabled={busy !== null}>
         Sign in
       </Button>
+      {googleButton}
       <Divider />
       <div>
         <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-muted">Demo access</p>
@@ -458,6 +508,7 @@ export function AuthScreen() {
       <Button type="submit" full size="lg" loading={busy === 'register'} disabled={busy !== null}>
         Create account
       </Button>
+      {googleButton}
       <div className="flex items-start gap-2 rounded-2xl bg-indigo-soft/60 px-3 py-2.5 text-[12px] leading-5 text-muted">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-indigo" aria-hidden />
         <span>Next: verify your email and phone with a 6-digit code. It takes under a minute.</span>

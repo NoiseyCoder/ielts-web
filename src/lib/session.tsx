@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from './api';
+import { signInWithGoogle } from './firebase';
 import { connectSocket, disconnectSocket } from './socket';
 import type { SessionInfo, User } from './types';
 
@@ -26,6 +27,7 @@ interface SessionValue {
   session: SessionInfo | null;
   loading: boolean;
   login: (identifier: string, password: string) => Promise<User>;
+  googleSignIn: () => Promise<User>;
   register: (input: RegisterInput) => Promise<User>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -85,6 +87,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return data.user;
   }, [refresh]);
 
+  const googleSignIn = useCallback(async () => {
+    const identity = await signInWithGoogle();
+    if (!identity) {
+      // The WebView is navigating to Google; the /auth/google/return page
+      // finishes the session. Keep the button busy until the page unloads.
+      return new Promise<User>(() => undefined);
+    }
+    const data = await api.post<{ user: User }>('/api/auth/google', { idToken: identity.idToken });
+    setUser(data.user);
+    connectSocket();
+    await refresh();
+    return data.user;
+  }, [refresh]);
+
   const register = useCallback(async (input: RegisterInput) => {
     const data = await api.post<{ user: User }>('/api/auth/register', input);
     setUser(data.user);
@@ -130,8 +146,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<SessionValue>(
-    () => ({ user, session, loading, login, register, logout, refresh, patchUser, requestVerification, confirmVerification, markVerified }),
-    [user, session, loading, login, register, logout, refresh, patchUser, requestVerification, confirmVerification, markVerified],
+    () => ({ user, session, loading, login, googleSignIn, register, logout, refresh, patchUser, requestVerification, confirmVerification, markVerified }),
+    [user, session, loading, login, googleSignIn, register, logout, refresh, patchUser, requestVerification, confirmVerification, markVerified],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
